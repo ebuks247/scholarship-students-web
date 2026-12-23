@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict'
+import type { AddressInfo } from 'node:net'
+import { after, before, test } from 'node:test'
+import type { Server } from 'node:http'
+import { createApp } from './app.ts'
+import { openStore } from './store.ts'
+import { FORMS, checkForm, findForm, type Values } from '../shared/forms.ts'
+
+const PASSWORD = 'a-long-test-password'
+let server: Server
+let base: string
+before(async () => {
+  server = createApp({ store: openStore(':memory:'), staffPassword: PASSWORD }).listen(0)
+  await new Promise((r) => server.once('listening', r))
+  base = `http://localhost:${(server.address() as AddressInfo).port}/api`
+})
+after(() => server.close())
+
+const call = (path: string, method = 'GET', body?: unknown, cookie = '') =>
+  fetch(base + path, { method, headers: { 'Content-Type': 'application/json', cookie }, body: body ? JSON.stringify(body) : undefined })
+
+const silver: Values = {
+  fullName: 'Ada Test', dob: '2000-05-01', phone: '0803 123 4567', state: 'Enugu', town: 'Nsukka',
+  grant: 'WAEC fee', school: 'Test School', level: 'SSS 3', amount: '20000', reason: 'Fees', consent: 'yes',
+}
+
+test('an application can be sent, checked by its owner, and updated by staff', async () => {
+  const sent = await call('/applications', 'POST', { form: 'silver', values: { ...silver, extra: 'ignored' } })
+  assert.equal(sent.status, 201)
+  const { ref } = await sent.json()
+
+  const wrongPhone = await call('/status', 'POST', { ref, phone: '08099999999' })
+  assert.equal(wrongPhone.status, 404)
+
+  const login = await call('/staff/login', 'POST', { password: PASSWORD })
+  const cookie = login.headers.get('set-cookie')!.split(';')[0]
+  const list = await (await call('/staff/applications', 'GET', undefined, cookie)).json()
+  assert.equal(list[0].name, 'Ada Test')
+  assert.equal(list[0].data.extra, undefined)
+  assert.equal((await call(`/staff/applications/${ref}`, 'PATCH', { status: 'Approved', message: 'Well done' }, cookie)).status, 200)
+
+  const status = await (await call('/status', 'POST', { ref: ref.toLowerCase().replaceAll('-', ''), phone: '+234 803 123 4567' })).json()
+  assert.equal(status.status, 'Approved')
+  assert.equal(status.message, 'Well done')
+  assert.equal(status.data, undefined, 'the public answer must not carry the form')
+
+  await call('/staff/logout', 'POST', {}, cookie)
+  assert.equal((await call('/staff/applications', 'GET', undefined, cookie)).status, 401)
+})
+
+test('staff data is closed without a session', async () => {
+  assert.equal((await call('/staff/applications')).status, 401)
+  assert.equal((await call('/staff/applications/X', 'PATCH', { status: 'Approved', message: '' })).status, 401)
+  assert.equal((await call('/staff/login', 'POST', { password: 'wrong' })).status, 401)
+})
+
+test('bad submissions are refused', async () => {
+  assert.equal((await call('/applications', 'POST', { form: 'nope', values: {} })).status, 400)
+  const res = await call('/applications', 'POST', { form: 'silver', values: { ...silver, amount: '35001', grant: 'Car' } })
+  assert.equal(res.status, 422)
+  assert.deepEqual(Object.keys((await res.json()).errors).sort(), ['amount', 'grant'])
+})
+
+test('sign-in is limited after repeated tries', async () => {
+  let last = 0
+  for (let i = 0; i < 12; i++) last = (await call('/staff/login', 'POST', { password: 'wrong' })).status
+  assert.equal(last, 429)
+})
+
+test('applicants under 18 must give a guardian', () => {
+  const dob = `${new Date().getFullYear() - 10}-01-01`
+  const { errors } = checkForm(findForm('silver')!, { ...silver, dob })
+  assert.deepEqual(Object.keys(errors).sort(), ['guardianConsent', 'guardianName', 'guardianPhone'])
+})
+
+test('package limits follow the ACCF document', () => {
+  const amount = (id: string) => findForm(id)!.sections.flatMap((s) => s.fields).find((f) => f.name === 'amount')!
+  assert.equal(amount('silver').max, 35000)
+  assert.deepEqual([amount('gold').min, amount('gold').max], [36000, 250000])
+})
+
+test('every form has a name field, a phone and unique field names', () => {
+  for (const form of FORMS) {
+    const names = form.sections.flatMap((s) => s.fields).map((f) => f.name)
+    assert.ok(names.includes(form.nameField) && names.includes('phone'), form.id)
+    assert.equal(new Set(names).size, names.length, form.id)
+  }
+})
