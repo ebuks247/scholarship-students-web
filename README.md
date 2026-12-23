@@ -1,2 +1,2 @@
-# jamb-students-web
-JAMB Students Web: a website to help students prepare for the JAMB exam
+# scholarship-students-web
+Scholarship Students Web: a website to help students prepare for the JAMB exam
