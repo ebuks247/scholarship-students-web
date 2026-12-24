@@ -15,6 +15,7 @@ const MEANING: Record<PublicStatus['status'], string> = {
   'More information needed': 'ACCF needs something else from you before it can decide.',
   Approved: 'ACCF has said yes. Someone will contact you about what happens next.',
   'Not approved': 'ACCF could not say yes this time.',
+  Answered: 'ACCF has answered your message.',
 }
 
 export const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })

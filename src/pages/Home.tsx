@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { NEEDS, OFFICES, PACKAGES, type Cover } from '../content.ts'
+import { OFFICES, needs } from '../content.ts'
 import { FORMS } from '../../shared/forms.ts'
+import { COVERS, naira, type Cover } from '../../shared/settings.ts'
+import { usePackages, useSite } from '../site.ts'
 import { CAMEROON, NEIGHBOURS, NIGERIA } from '../map.ts'
 import { MotionButton, To, Zigzag, usePage, useRow, useSeen, useStill } from '../ui.tsx'
 import assembly from '../assets/assembly.webp'
@@ -31,7 +33,7 @@ import uni from '../assets/uni.webp'
 
 export const ART: Record<Cover, string> = { bronze: exam, silver, gold: bag, platinum: cupWide }
 
-/** One picture for each need, in the order of NEEDS. */
+/** One picture for each need, in the order of needs(). */
 const NEED_ART = [exam, uni, silver, bag, room, cupWide, plant]
 
 const FLOATS = [floatPencil, floatBook, floatGlobe, floatStar, floatNote, floatCap]
@@ -76,13 +78,6 @@ const ICONS = {
   tool: 'M14 6.5a4.5 4.5 0 0 1 6-4l-3 3 1.5 1.5 3-3a4.5 4.5 0 0 1-6 5.5L7 18.200a2 2 0 1 1-2.800-2.800L14 6.5Z',
 }
 
-const NUMBERS: [keyof typeof ICONS, string, string][] = [
-  ['layers', '4', 'Scholarship packages'],
-  ['coin', '₦2,500,000', 'Largest award'],
-  ['form', String(FORMS.length), 'Forms you can send online'],
-  ['tool', '6', 'Trades at the SME school'],
-]
-
 /** Digits that roll into place like a counter. Screen readers get the plain figure. */
 function Rolling({ value, on }: { value: string; on: boolean }) {
   return (
@@ -107,10 +102,17 @@ function Ticker() {
 
 function Numbers() {
   const [ref, seen] = useSeen<HTMLDListElement>()
+  const packages = usePackages()
+  const numbers: [keyof typeof ICONS, string, string][] = [
+    ['layers', String(packages.length), 'Scholarship packages'],
+    ['coin', naira(Math.max(...packages.map((p) => p.max))), 'Largest award'],
+    ['form', String(FORMS.length), 'Forms you can send online'],
+    ['tool', '6', 'Trades at the SME school'],
+  ]
   return (
     <section className="numbers" aria-label="ACCF scholarships in numbers">
       <dl className="wrap" ref={ref}>
-        {NUMBERS.map(([icon, value, label]) => (
+        {numbers.map(([icon, value, label]) => (
           <div key={label}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[icon]} /></svg>
             <dt>{label}</dt>
@@ -123,6 +125,7 @@ function Numbers() {
 }
 
 function Gold() {
+  const gold = useSite().packages.gold
   return (
     <section className="gold-section">
       <div className="wrap">
@@ -133,7 +136,7 @@ function Gold() {
             <h3 className="big-name">Gold<br />package</h3>
             <p>All of senior secondary school, or your place at university, polytechnic or college.</p>
             <dl className="specs">
-              <div><dt>Largest award</dt><dd>₦1,000,000</dd></div>
+              <div><dt>Largest award</dt><dd>{naira(gold.max)}</dd></div>
               <div><dt>School, WAEC and NECO fees</dt><dd>SSS 1 to 3</dd></div>
               <div><dt>You can apply from</dt><dd>Any level</dd></div>
               <div><dt>One ticket for each entry</dt><dd>No limit</dd></div>
@@ -141,7 +144,7 @@ function Gold() {
             <Link className="button" to="/scholarships/gold">Explore Gold <To /></Link>
           </div>
         </div>
-        <p className="fine">Gold awards start at ₦500,000. Take Me To School money goes straight to your school, never out in cash.</p>
+        <p className="fine">Gold awards start at {naira(gold.min)}. Take Me To School money goes straight to your school, never out in cash.</p>
       </div>
     </section>
   )
@@ -187,14 +190,15 @@ function SchoolLife() {
   )
 }
 
-export const naira = (n: number) => `₦${n.toLocaleString('en-NG')}`
-
 /** Type of help from the size of the fee. The limits are the ones in the package rules. */
 function Calculator() {
-  const [fee, setFee] = useState(600000)
+  const packages = usePackages()
+  const [bronze, , top] = packages
+  const [wanted, setFee] = useState(600000)
+  const fee = Math.min(Math.max(wanted, bronze.min), top.max)
   const [levels, setLevels] = useState(3)
   const id = useId()
-  const p = PACKAGES.find((x) => x.id === (fee <= 100000 ? 'bronze' : fee <= 500000 ? 'silver' : 'gold'))!
+  const p = packages.find((x) => x.id !== 'platinum' && fee <= x.max) ?? top
   const gold = p.id === 'gold'
   return (
     <section className="calculator">
@@ -202,7 +206,7 @@ function Calculator() {
         <div>
           <h2>Enter the fee,<br />find the package</h2>
           <p className="soft">Move the slider to the amount you need help with.</p>
-          <Slider id={`${id}fee`} label="How much is the fee?" value={fee} show={naira(fee)} min={10000} max={1000000} step={10000} onChange={setFee} />
+          <Slider id={`${id}fee`} label="How much is the fee?" value={fee} show={naira(fee)} min={bronze.min} max={top.max} step={10000} onChange={setFee} />
           <div className="second" inert={!gold}>
             <Slider id={`${id}levels`} label="How many levels do you have left?" value={levels} show={String(levels)} min={1} max={6} step={1} onChange={setLevels} />
           </div>
@@ -213,7 +217,7 @@ function Calculator() {
             <p className="amount">{naira(fee)}</p>
             <p>fits the {p.name} package, which goes from {p.limit}.</p>
             <p className="hand">{gold ? 'For university or college, that is about' : p.id === 'silver' ? 'Made for a bill of more than' : 'One entry ticket works'}</p>
-            <p className="gold-text">{gold ? `${naira(Math.round(fee / levels))} for each level` : p.id === 'silver' ? '₦100,000' : 'up to three times'}</p>
+            <p className="gold-text">{gold ? `${naira(Math.round(fee / levels))} for each level` : p.id === 'silver' ? naira(p.min) : 'up to three times'}</p>
           </div>
           <p className="pair">
             <Link className="button glass" to={`/scholarships/${p.id}`}>Read the rules <To /></Link>
@@ -267,6 +271,7 @@ function Places() {
 }
 
 function Needs() {
+  const { packages } = useSite()
   const row = useRow<HTMLUListElement>()
   return (
     <section className="needs">
@@ -275,13 +280,13 @@ function Needs() {
         <p className="soft">Find yours, and the package that pays for it.</p>
       </div>
       <ul className="cards" ref={row.ref} onScroll={row.look}>
-        {NEEDS.map((n, i) => (
+        {needs(packages).map((n, i) => (
           <li key={n.need}>
             <Link to={`/scholarships/${n.cover}`}>
               <img src={NEED_ART[i]} alt="" loading="lazy" />
               <h3>{n.need}</h3>
-              <p>{n.details[0]}.</p>
-              <p className="which">{PACKAGES.find((p) => p.id === n.cover)!.name} package <To /></p>
+              <p>{n.detail}.</p>
+              <p className="which">{COVERS.find((c) => c.id === n.cover)!.name} package <To /></p>
             </Link>
           </li>
         ))}
@@ -299,12 +304,13 @@ function Packages() {
   const [i, setI] = useState(0)
   const tabs = useRef<HTMLDivElement>(null)
   const id = useId()
-  const p = PACKAGES[i]
+  const packages = usePackages()
+  const p = packages[i]
   function keys(e: KeyboardEvent) {
     const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
     if (!by) return
     e.preventDefault()
-    const next = (i + by + PACKAGES.length) % PACKAGES.length
+    const next = (i + by + packages.length) % packages.length
     setI(next)
     ;(tabs.current!.children[next] as HTMLElement).focus()
   }
@@ -318,7 +324,7 @@ function Packages() {
         </div>
         <div>
           <div className="tabs" role="tablist" aria-label="Packages" ref={tabs} onKeyDown={keys}>
-            {PACKAGES.map((x, n) => (
+            {packages.map((x, n) => (
               <button key={x.id} type="button" role="tab" id={`${id}t${n}`} aria-selected={n === i} aria-controls={`${id}p`} tabIndex={n === i ? 0 : -1} onClick={() => setI(n)}>{x.name}</button>
             ))}
           </div>
@@ -326,6 +332,7 @@ function Packages() {
             <p className="soft">{p.award.before}</p>
             <p className="figure">{p.award.figure}</p>
             <p className="green-note">{p.use}</p>
+            {p.fee > 0 && <p className="fee">Subscription fee <b>{naira(p.fee)}</b></p>}
             <ul>{p.covers.slice(0, 3).map((c) => <li key={c}>{c}</li>)}</ul>
             <Link className="button" to={`/apply/${p.id}`}>Apply for {p.name} <To /></Link>
             <Link className="rules" to={`/scholarships/${p.id}`}>Read the rules</Link>

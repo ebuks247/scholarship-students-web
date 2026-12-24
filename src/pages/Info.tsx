@@ -1,6 +1,8 @@
 import { Link } from 'react-router'
 import { AIMS, EXHIBITION_GUIDE, OFFICES, POSE, PROGRAMMES, TRADE_SCENES } from '../content.ts'
 import { EXHIBITIONS, FORMS, SME_DEPARTMENTS } from '../../shared/forms.ts'
+import { describe, type Settings } from '../../shared/settings.ts'
+import { useSite } from '../site.ts'
 import { Scene } from '../Scene.tsx'
 import { MotionButton, PageHead, usePage } from '../ui.tsx'
 import lesson from '../assets/lesson.webp'
@@ -34,6 +36,7 @@ export function Programmes() {
 }
 
 export function Skills() {
+  const site = useSite()
   usePage('Skills and exhibitions')
   return (
     <>
@@ -49,10 +52,10 @@ export function Skills() {
       </section>
       <section className="band tint" id="exhibitions">
         <div className="wrap split">
-          <div><h2>Exhibitions</h2><p>Bring an invention, a harvest, a craft or a performance. Open any one to read what it is, in simple English and in Pidgin.</p><p>ACCF has not announced dates or places yet.</p><Link className="button" to="/apply/exhibition">Enter an exhibition</Link><Scene name="exhibition" alt="Two pupils show a small wind turbine that lights a bulb at an exhibition stand." /></div>
+          <div><h2>Exhibitions</h2><p>Bring an invention, a harvest, a craft or a performance. Open any one to read what it is, in simple English and in Pidgin.</p>{EXHIBITIONS.every((e) => !site.exhibitions[e.code].date) && <p>ACCF has not announced dates or places yet.</p>}<Link className="button" to="/apply/exhibition">Enter an exhibition</Link><Scene name="exhibition" alt="Two pupils show a small wind turbine that lights a bulb at an exhibition stand." /></div>
           {/* Two separate columns, so that opening a card moves only the cards under it. */}
           <div className="exhibition-columns">
-            {[0, 1].map((side) => <ul key={side}>{EXHIBITIONS.filter((_, i) => i % 2 === side).map((e) => <Exhibition key={e.code} {...e} />)}</ul>)}
+            {[0, 1].map((side) => <ul key={side}>{EXHIBITIONS.filter((_, i) => i % 2 === side).map((e) => <Exhibition key={e.code} {...e} {...site.exhibitions[e.code]} />)}</ul>)}
           </div>
         </div>
       </section>
@@ -62,7 +65,7 @@ export function Skills() {
           <div className="prose">
             <h2>Lifetime SME package</h2>
             <p>ACCF helps you start a small business. Once the starting capital has been raised, you manage it and own it completely.</p>
-            <p>Part of the <Link to="/scholarships/platinum">Platinum package</Link>, from ₦1,000,000 to ₦2,500,000.</p>
+            <p>Part of the <Link to="/scholarships/platinum">Platinum package</Link>, from {describe('platinum', site).limit}.</p>
             <Link className="button" to="/apply/sme-lifetime">Apply for the Lifetime package</Link>
           </div>
         </div>
@@ -72,12 +75,13 @@ export function Skills() {
 }
 
 /** One exhibition card. Its explanation drops down inside the card. */
-function Exhibition({ code, name }: (typeof EXHIBITIONS)[number]) {
+function Exhibition({ code, name, date, place }: (typeof EXHIBITIONS)[number] & Settings['exhibitions']['ACTS']) {
   const g = EXHIBITION_GUIDE[code]
   return (
     <li>
       <h3>{code}</h3>
       <p>{name}</p>
+      {(date || place) && <p className="when">{[date, place].filter(Boolean).join(', ')}</p>}
       <details>
         <summary>What is {code}?</summary>
         <div className="explained">

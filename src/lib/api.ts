@@ -1,5 +1,6 @@
-import type { Application, PublicStatus, Status } from '../../shared/applications.ts'
+import type { Account, Activity, Application, Change, Me, PublicStatus } from '../../shared/applications.ts'
 import type { Values } from '../../shared/forms.ts'
+import type { SectionName, Settings } from '../../shared/settings.ts'
 import { demoApi } from './demo.ts'
 
 export class ApiError extends Error {
@@ -15,10 +16,19 @@ export class ApiError extends Error {
 export type Api = {
   submit(form: string, values: Values): Promise<string>
   check(ref: string, phone: string): Promise<PublicStatus>
-  login(password: string): Promise<void>
+  site(): Promise<Settings>
+  login(username: string, password: string): Promise<void>
   logout(): Promise<void>
+  me(): Promise<Me>
+  changePassword(current: string, next: string): Promise<void>
   list(): Promise<Application[]>
-  update(ref: string, status: Status, message: string): Promise<void>
+  update(ref: string, change: Change): Promise<void>
+  remove(ref: string): Promise<void>
+  saveSettings<K extends SectionName>(section: K, value: Settings[K]): Promise<Settings>
+  accounts(): Promise<Account[]>
+  addAccount(account: { name: string; username: string; password: string; role: string }): Promise<void>
+  changeAccount(id: number, change: { active: boolean } | { role: Account['role'] } | { password: string }): Promise<void>
+  activity(): Promise<Activity[]>
 }
 
 async function call(path: string, method = 'GET', body?: unknown) {
@@ -40,10 +50,19 @@ async function call(path: string, method = 'GET', body?: unknown) {
 const server: Api = {
   submit: async (form, values) => (await call('/applications', 'POST', { form, values })).ref,
   check: (ref, phone) => call('/status', 'POST', { ref, phone }),
-  login: (password) => call('/staff/login', 'POST', { password }),
+  site: () => call('/site'),
+  login: (username, password) => call('/staff/login', 'POST', { username, password }),
   logout: () => call('/staff/logout', 'POST', {}),
+  me: () => call('/staff/me'),
+  changePassword: (current, next) => call('/staff/password', 'POST', { current, next }),
   list: () => call('/staff/applications'),
-  update: (ref, status, message) => call(`/staff/applications/${encodeURIComponent(ref)}`, 'PATCH', { status, message }),
+  update: (ref, change) => call(`/staff/applications/${encodeURIComponent(ref)}`, 'PATCH', change),
+  remove: (ref) => call(`/staff/applications/${encodeURIComponent(ref)}`, 'DELETE'),
+  saveSettings: (section, value) => call(`/staff/settings/${section}`, 'PUT', value),
+  accounts: () => call('/staff/accounts'),
+  addAccount: (account) => call('/staff/accounts', 'POST', account),
+  changeAccount: (id, change) => call(`/staff/accounts/${id}`, 'PATCH', change),
+  activity: () => call('/staff/activity'),
 }
 
 export const isDemo = import.meta.env.VITE_DEMO === '1'
