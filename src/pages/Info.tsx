@@ -38,7 +38,7 @@ export function Skills() {
       </PageHead>
       <section className="band">
         <div className="wrap split">
-          <div><h2>SME School</h2><Link className="button" to="/apply/sme-school">Apply to the SME School</Link></div>
+          <div><h2>SME school</h2><Link className="button" to="/apply/sme-school">Apply to the SME school</Link></div>
           <ul className="departments">{SME_DEPARTMENTS.map((d) => <li key={d}>{d}</li>)}</ul>
         </div>
       </section>
@@ -50,10 +50,10 @@ export function Skills() {
       </section>
       <section className="band">
         <div className="wrap split">
-          <h2>Lifetime SME Package</h2>
+          <h2>Lifetime SME package</h2>
           <div className="prose">
             <p>ACCF helps you start a small business. Once the starting capital has been raised, you manage it and own it completely.</p>
-            <Link className="button" to="/apply/sme-lifetime">Apply for the Lifetime Package</Link>
+            <Link className="button" to="/apply/sme-lifetime">Apply for the Lifetime package</Link>
           </div>
         </div>
       </section>
@@ -139,7 +139,7 @@ export function Privacy() {
       <section className="band">
         <div className="wrap prose">
           <h2>What we keep</h2>
-          <p>Only what you type into a form: your name, contact details, date of birth and your answers. If you are under 18 we also keep your parent or guardian’s name and phone number. For a Star Package we keep your referees’ details, so tell them before you name them.</p>
+          <p>Only what you type into a form: your name, contact details, date of birth and your answers. If you are under 18 we also keep your parent or guardian’s name and phone number. For a Star package we keep your referees’ details, so tell them before you name them.</p>
           <h2>Who can see it</h2>
           <p>ACCF staff who handle applications. Anyone who has both your reference and your phone number can see the status of your application and any message from ACCF, but not the form itself.</p>
           <h2>Changing or removing it</h2>

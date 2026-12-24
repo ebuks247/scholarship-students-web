@@ -90,20 +90,20 @@ export const PROGRAMMES: { id: string; name: string; text: string; points?: stri
     link: { to: '/apply/volunteer', label: 'Volunteer your skills' },
   },
   {
-    id: 'one-day', name: 'One Day for the Needy',
+    id: 'one-day', name: 'One day for the needy',
     text: 'Once a month, people give one day to someone in need. A trader gives a day at the market, a nurse gives a day of care, a civil servant gives a day’s salary. Its motto is “I care 4 U”.',
     link: { to: '/apply/volunteer', label: 'Give your one day' },
   },
   {
-    id: 'caregiving-day', name: 'International Caregiving Day',
+    id: 'caregiving-day', name: 'International caregiving day',
     text: 'Once a year, ACCF members and friends around the world hold One Day for the Needy together.',
     link: { to: '/apply/member', label: 'Become a member' },
   },
   {
-    id: 'adopt-a-star', name: 'Adopt a Star',
+    id: 'adopt-a-star', name: 'Adopt a star',
     text: 'ACCF looks for children and young people with special talent, especially those living with a disability or on the street, and finds citizens and organisations who will support them.',
     points: ['Education', 'Skill acquisition', 'Personal development'],
-    link: { to: '/scholarships/star', label: 'See the Star Package' },
+    link: { to: '/scholarships/star', label: 'See the Star package' },
   },
   {
     id: 'community', name: 'Community development',
@@ -117,12 +117,12 @@ export const PROGRAMMES: { id: string; name: string; text: string; points?: stri
     link: { to: '/apply/platinum', label: 'Enter your school' },
   },
   {
-    id: 'family-house', name: 'Family House',
+    id: 'family-house', name: 'Family house',
     text: 'A home where homeless children are cared for and trained until they turn 18, planned in partnership with orphanage homes.',
     link: { to: '/apply/member-organisation', label: 'Partner with ACCF' },
   },
   {
-    id: 'club', name: 'Caregivers Club',
+    id: 'club', name: 'Caregivers club',
     text: 'A place to meet people who share the ACCF vision, in schools, NYSC, civil organisations, markets, villages and online.',
     link: { to: '/apply/member', label: 'Join a club' },
   },

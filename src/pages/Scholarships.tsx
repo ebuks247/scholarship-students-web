@@ -34,7 +34,7 @@ export function Scholarships() {
           {PACKAGES.map((p) => (
             <Link key={p.id} to={`/scholarships/${p.id}`} className={p.id}>
               <img src={ART[p.id]} alt="" />
-              <h2>{p.name} Package</h2>
+              <h2>{p.name} package</h2>
               <p>{p.short}</p>
               <p className="figure"><span>{p.award.before}</span>{p.award.figure}</p>
             </Link>
@@ -59,11 +59,11 @@ export function Scholarships() {
 export function Package() {
   const { id } = useParams()
   const p = PACKAGES.find((x) => x.id === id)
-  usePage(p ? `${p.name} Package` : 'Page not found')
+  usePage(p ? `${p.name} package` : 'Page not found')
   if (!p) return <NotFound />
   return (
     <>
-      <PageHead title={`${p.name} Package`} art={ART[p.id]}>
+      <PageHead title={`${p.name} package`} art={ART[p.id]}>
         <p>{p.intro}</p>
         <p className="figure"><span>{p.award.before}</span>{p.award.figure}</p>
         <Link className="button blue" to={`/apply/${p.id}`}>Apply for {p.name} <To /></Link>

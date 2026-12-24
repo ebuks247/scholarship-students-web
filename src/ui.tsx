@@ -108,8 +108,8 @@ function Header() {
 }
 
 const FOOT: [string, [string, string][]][] = [
-  ['Scholarships', [['/scholarships/silver', 'Silver Package'], ['/scholarships/gold', 'Gold Package'], ['/scholarships/platinum', 'Platinum Package'], ['/scholarships/star', 'Star Package']]],
-  ['Skills', [['/skills', 'SME School'], ['/skills#exhibitions', 'Exhibitions'], ['/apply/sme-lifetime', 'Lifetime SME Package']]],
+  ['Scholarships', [['/scholarships/silver', 'Silver package'], ['/scholarships/gold', 'Gold package'], ['/scholarships/platinum', 'Platinum package'], ['/scholarships/star', 'Star package']]],
+  ['Skills', [['/skills', 'SME school'], ['/skills#exhibitions', 'Exhibitions'], ['/apply/sme-lifetime', 'Lifetime SME package']]],
   ['ACCF', [['/about', 'About'], ['/programmes', 'Programmes'], ['/get-involved', 'Get involved'], ['/apply/message', 'Send a message']]],
   ['Applying', [['/apply', 'All forms'], ['/status', 'Check application'], ['/privacy', 'Your information'], ['/staff', 'Staff sign-in']]],
 ]
@@ -130,7 +130,7 @@ export function Layout() {
       <footer className="site-foot">
         <div className="wrap">
           <div className="foot-brand">
-            <p className="motto">Save That Child, Save The Nation.</p>
+            <p className="motto">Save that child, save the nation.</p>
             <p>Afro-Child Caregivers Foundation, Abuja, Nigeria. We care!</p>
           </div>
           <nav aria-label="Footer">
