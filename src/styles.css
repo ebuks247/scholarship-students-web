@@ -445,4 +445,5 @@ dt { color: var(--soft); }
 
 @media (max-width: 360px) {
   .button { white-space: normal; }
+  .numbers dd, .specs dd { font-size: 1.3rem; }
 }

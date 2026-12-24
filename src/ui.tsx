@@ -108,7 +108,7 @@ function Header() {
 }
 
 const FOOT: [string, [string, string][]][] = [
-  ['Scholarships', [['/scholarships/silver', 'Silver package'], ['/scholarships/gold', 'Gold package'], ['/scholarships/platinum', 'Platinum package'], ['/scholarships/star', 'Star package']]],
+  ['Scholarships', [['/scholarships/bronze', 'Bronze package'], ['/scholarships/silver', 'Silver package'], ['/scholarships/gold', 'Gold package'], ['/scholarships/platinum', 'Platinum package']]],
   ['Skills', [['/skills', 'SME school'], ['/skills#exhibitions', 'Exhibitions'], ['/apply/sme-lifetime', 'Lifetime SME package']]],
   ['ACCF', [['/about', 'About'], ['/programmes', 'Programmes'], ['/get-involved', 'Get involved'], ['/apply/message', 'Send a message']]],
   ['Applying', [['/apply', 'All forms'], ['/status', 'Check application'], ['/privacy', 'Your information'], ['/staff', 'Staff sign-in']]],
