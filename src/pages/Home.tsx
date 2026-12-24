@@ -15,13 +15,14 @@ import plant from '../assets/plant.webp'
 import room from '../assets/room.webp'
 import sand from '../assets/sand.webp'
 import school from '../assets/school.webp'
+import silver from '../assets/silver.webp'
 import star from '../assets/star.webp'
 import uni from '../assets/uni.webp'
 
-export const ART: Record<Cover, string> = { silver: exam, gold: bag, platinum: cupWide, star }
+export const ART: Record<Cover, string> = { bronze: exam, silver, gold: bag, platinum: cupWide }
 
 /** One picture for each need, in the order of NEEDS. */
-const NEED_ART = [exam, uni, bag, room, cupWide, star]
+const NEED_ART = [exam, uni, silver, bag, room, cupWide]
 
 export function Home() {
   usePage('Scholarships for students')
@@ -61,7 +62,7 @@ const ICONS = {
 
 const NUMBERS: [keyof typeof ICONS, string, string][] = [
   ['layers', '4', 'Scholarship packages'],
-  ['coin', '₦500,000', 'Largest award'],
+  ['coin', '₦2,500,000', 'Largest award'],
   ['form', '11', 'Forms you can send online'],
   ['tool', '6', 'Trades at the SME school'],
 ]
@@ -108,7 +109,7 @@ function Gold() {
             <h3 className="big-name">Gold<br />package</h3>
             <p>All of senior secondary school, or your place at university, polytechnic or college.</p>
             <dl className="specs">
-              <div><dt>Largest award</dt><dd>₦250,000</dd></div>
+              <div><dt>Largest award</dt><dd>₦1,000,000</dd></div>
               <div><dt>School, WAEC and NECO fees</dt><dd>SSS 1 to 3</dd></div>
               <div><dt>You can apply from</dt><dd>Any level</dd></div>
               <div><dt>One ticket for each entry</dt><dd>No limit</dd></div>
@@ -116,7 +117,7 @@ function Gold() {
             <Link className="button" to="/scholarships/gold">Explore Gold <To /></Link>
           </div>
         </div>
-        <p className="fine">Gold awards start at ₦36,000. Take Me To School money goes straight to your school, never out in cash.</p>
+        <p className="fine">Gold awards start at ₦500,000. Take Me To School money goes straight to your school, never out in cash.</p>
       </div>
     </section>
   )
@@ -126,10 +127,10 @@ const naira = (n: number) => `₦${n.toLocaleString('en-NG')}`
 
 /** Type of help from the size of the fee. The limits are the ones in the package rules. */
 function Calculator() {
-  const [fee, setFee] = useState(120000)
+  const [fee, setFee] = useState(600000)
   const [levels, setLevels] = useState(3)
   const id = useId()
-  const p = PACKAGES.find((x) => x.id === (fee <= 35000 ? 'silver' : 'gold'))!
+  const p = PACKAGES.find((x) => x.id === (fee <= 100000 ? 'bronze' : fee <= 500000 ? 'silver' : 'gold'))!
   const gold = p.id === 'gold'
   return (
     <section className="calculator">
@@ -137,7 +138,7 @@ function Calculator() {
         <div>
           <h2>Enter the fee,<br />find the package</h2>
           <p className="soft">Move the slider to the amount you need help with.</p>
-          <Slider id={`${id}fee`} label="How much is the fee?" value={fee} show={naira(fee)} min={5000} max={250000} step={5000} onChange={setFee} />
+          <Slider id={`${id}fee`} label="How much is the fee?" value={fee} show={naira(fee)} min={10000} max={1000000} step={10000} onChange={setFee} />
           <div className="second" inert={!gold}>
             <Slider id={`${id}levels`} label="How many levels do you have left?" value={levels} show={String(levels)} min={1} max={6} step={1} onChange={setLevels} />
           </div>
@@ -146,9 +147,9 @@ function Calculator() {
           <img src={coins} alt="" />
           <div aria-live="polite">
             <p className="amount">{naira(fee)}</p>
-            <p>fits the {p.name} package, which goes {gold ? 'from ₦36,000 to ₦250,000' : 'up to ₦35,000'}.</p>
-            <p className="hand">{gold ? 'For university or college, that is about' : 'One entry ticket works'}</p>
-            <p className="gold-text">{gold ? `${naira(Math.round(fee / levels))} for each level` : 'up to three times'}</p>
+            <p>fits the {p.name} package, which goes from {p.limit}.</p>
+            <p className="hand">{gold ? 'For university or college, that is about' : p.id === 'silver' ? 'Made for a bill of more than' : 'One entry ticket works'}</p>
+            <p className="gold-text">{gold ? `${naira(Math.round(fee / levels))} for each level` : p.id === 'silver' ? '₦100,000' : 'up to three times'}</p>
           </div>
           <p className="pair">
             <Link className="button glass" to={`/scholarships/${p.id}`}>Read the rules <To /></Link>
