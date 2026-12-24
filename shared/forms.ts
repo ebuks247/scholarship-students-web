@@ -45,7 +45,7 @@ export const EXHIBITIONS = [
   { code: 'ACACE', name: 'Afro-Child Art and Craft Exhibitions' },
   { code: 'ANTSEP', name: 'All Nigerian Talent Show Exhibition Programme' },
   { code: 'ACTS', name: 'All Christian Talent Show' },
-]
+] as const
 
 export const SME_DEPARTMENTS = [
   'Agricultural production', 'Artiste production', 'Chemical production', 'E-commerce', 'Computer', 'Entertainment',

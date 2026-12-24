@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { AIMS, OFFICES, POSE, PROGRAMMES, TRADE_SCENES } from '../content.ts'
+import { AIMS, EXHIBITION_GUIDE, OFFICES, POSE, PROGRAMMES, TRADE_SCENES } from '../content.ts'
 import { EXHIBITIONS, FORMS, SME_DEPARTMENTS } from '../../shared/forms.ts'
 import { Scene } from '../Scene.tsx'
 import { MotionButton, PageHead, usePage } from '../ui.tsx'
@@ -49,8 +49,11 @@ export function Skills() {
       </section>
       <section className="band tint" id="exhibitions">
         <div className="wrap split">
-          <div><h2>Exhibitions</h2><p>Bring an invention, a harvest, a craft or a performance.</p><Link className="button" to="/apply/exhibition">Enter an exhibition</Link><Scene name="exhibition" alt="Two pupils show a small wind turbine that lights a bulb at an exhibition stand." /></div>
-          <dl className="exhibitions">{EXHIBITIONS.map((e) => <div key={e.code}><dt>{e.code}</dt><dd>{e.name}</dd></div>)}</dl>
+          <div><h2>Exhibitions</h2><p>Bring an invention, a harvest, a craft or a performance. Open any one to read what it is, in simple English and in Pidgin.</p><p>ACCF has not announced dates or places yet.</p><Link className="button" to="/apply/exhibition">Enter an exhibition</Link><Scene name="exhibition" alt="Two pupils show a small wind turbine that lights a bulb at an exhibition stand." /></div>
+          {/* Two separate columns, so that opening a card moves only the cards under it. */}
+          <div className="exhibition-columns">
+            {[0, 1].map((side) => <ul key={side}>{EXHIBITIONS.filter((_, i) => i % 2 === side).map((e) => <Exhibition key={e.code} {...e} />)}</ul>)}
+          </div>
         </div>
       </section>
       <section className="band">
@@ -65,6 +68,27 @@ export function Skills() {
         </div>
       </section>
     </>
+  )
+}
+
+/** One exhibition card. Its explanation drops down inside the card. */
+function Exhibition({ code, name }: (typeof EXHIBITIONS)[number]) {
+  const g = EXHIBITION_GUIDE[code]
+  return (
+    <li>
+      <h3>{code}</h3>
+      <p>{name}</p>
+      <details>
+        <summary>What is {code}?</summary>
+        <div className="explained">
+          <p>{g.text}</p>
+          <div className="pidgin" lang="pcm"><h4>For Pidgin</h4><p>{g.pidgin}</p></div>
+          <div><h4>Who it is for</h4><ul className="ticks">{g.who.map((x) => <li key={x}>{x}</li>)}</ul></div>
+          <div><h4>What you can show</h4><ul className="ticks">{g.bring.map((x) => <li key={x}>{x}</li>)}</ul></div>
+          <Link className="button small" to={`/apply/exhibition?exhibition=${encodeURIComponent(`${code}: ${name}`)}`}>Enter {code}</Link>
+        </div>
+      </details>
+    </li>
   )
 }
 

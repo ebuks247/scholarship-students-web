@@ -308,7 +308,20 @@ a:hover > .to, a:hover .which .to { transform: translateX(4px); }
 .page-head .motion:hover { background: rgb(255 255 255 / .26); }
 .exhibitions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .exhibitions div { padding: 24px 26px; border-radius: 24px; background: #fff; }
-.exhibitions dt { color: var(--blue); font: 600 1.35rem var(--font); letter-spacing: -.03em; }
+.exhibitions dt, .exhibition-columns h3 { color: var(--blue); font: 600 1.35rem var(--font); letter-spacing: -.03em; }
+.exhibition-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.exhibition-columns > ul { display: grid; gap: 16px; }
+.exhibition-columns > ul > li { padding: 24px 26px 12px; border-radius: 24px; background: #fff; }
+.exhibition-columns summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; margin-top: 6px; font-weight: 600; cursor: pointer; list-style: none; }
+.exhibition-columns summary::-webkit-details-marker { display: none; }
+.exhibition-columns summary::after { content: ''; flex: none; width: 10px; height: 10px; margin: -4px 5px 0; border: solid var(--blue); border-width: 0 2.5px 2.5px 0; rotate: 45deg; transition: rotate .25s, translate .25s; }
+.exhibition-columns details[open] summary::after { rotate: 225deg; translate: 0 6px; }
+.exhibition-columns summary:hover { color: var(--blue); }
+.explained { display: grid; gap: 20px; justify-items: start; padding-block: 8px 16px; }
+.explained h4 { margin: 0; font: 600 1.05rem var(--font); }
+.explained .pidgin { display: grid; gap: 6px; padding: 16px 18px; border-radius: 18px; background: #e4faee; }
+.explained .ticks li { padding-block: 7px; }
+.explained .ticks li::before { top: 8px; }
 
 .rows { display: grid; gap: 24px; padding-block: 36px clamp(72px, 8vw, 120px); }
 .rows section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 20px 64px; padding: clamp(28px, 4vw, 56px); border-radius: 32px; background: #edf1fd; }
@@ -555,7 +568,7 @@ dt { color: var(--soft); }
   .numbers { padding-block: 64px 100px; }
   .numbers dl { gap: 40px 20px; }
   .numbers svg { width: 40px; height: 40px; margin-bottom: 6px; }
-  .steps, .exhibitions, .social { grid-template-columns: minmax(0, 1fr); }
+  .steps, .exhibitions, .exhibition-columns, .social { grid-template-columns: minmax(0, 1fr); }
   .steps li:nth-child(n) { padding: 0; border: 0; }
   .result-card { padding: 40px 20px 20px; }
   .result-card img { width: 96px; left: -40px; top: -34px; }
