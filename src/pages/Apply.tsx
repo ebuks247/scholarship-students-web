@@ -139,6 +139,7 @@ function FormPage({ form }: { form: Form }) {
         {form.sections.filter((s) => s.fields.some((f) => !f.when || f.when(values))).map((s) => (
           <fieldset key={s.title}>
             <legend>{s.title}</legend>
+            {s.intro && <p className="notice">{s.intro}</p>}
             {s.fields.filter((f) => !f.when || f.when(values)).map((f) => (
               <FieldInput key={f.name} field={f} value={values[f.name] ?? ''} error={errors[f.name]} onChange={(v) => set(f.name, v)} />
             ))}

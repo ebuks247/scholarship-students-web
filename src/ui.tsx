@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactElement, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { CONTACT, tel } from './contact.ts'
 import { isDemo } from './lib/api.ts'
@@ -87,14 +87,15 @@ export function useSeen<T extends HTMLElement>() {
   return [ref, seen] as const
 }
 
-export function PageHead({ title, art, children }: { title: string; art?: string; children?: ReactNode }) {
+/** `art` is a picture file, or a moving scene. */
+export function PageHead({ title, art, children }: { title: string; art?: string | ReactElement; children?: ReactNode }) {
   return (
     <header className={art ? 'page-head with-art' : 'page-head'}>
       <div className="wrap">
         <h1>{title}</h1>
         {children}
       </div>
-      {art && <img src={art} alt="" />}
+      {typeof art === 'string' ? <img src={art} alt="" /> : art}
     </header>
   )
 }
@@ -103,6 +104,7 @@ const NAV = [
   ['/', 'Home'],
   ['/about', 'About us'],
   ['/scholarships', 'Scholarships'],
+  ['/edu-loan', 'Edu-Loan'],
   ['/skills', 'Skills'],
   ['/programmes', 'Programmes'],
   ['/get-involved', 'Get involved'],
@@ -136,7 +138,7 @@ function Header() {
 }
 
 const FOOT: [string, [string, string][]][] = [
-  ['Scholarships', [['/scholarships/bronze', 'Bronze package'], ['/scholarships/silver', 'Silver package'], ['/scholarships/gold', 'Gold package'], ['/scholarships/platinum', 'Platinum package']]],
+  ['Scholarships', [['/scholarships/bronze', 'Bronze package'], ['/scholarships/silver', 'Silver package'], ['/scholarships/gold', 'Gold package'], ['/scholarships/platinum', 'Platinum package'], ['/edu-loan', 'Edu-Loan']]],
   ['Skills', [['/skills', 'SME school'], ['/skills#exhibitions', 'Exhibitions'], ['/apply/sme-lifetime', 'Lifetime SME package']]],
   ['ACCF', [['/', 'Home'], ['/about', 'About us'], ['/programmes', 'Programmes'], ['/get-involved', 'Get involved'], ['/contact', 'Contact us']]],
   ['Applying', [['/apply', 'All forms'], ['/status', 'Check application'], ['/privacy', 'Your information'], ['/staff', 'Staff sign-in']]],

@@ -90,50 +90,69 @@ export const NEEDS: { need: string; cover: Cover; pays: string; details: string[
   },
 ]
 
-export const PROGRAMMES: { id: string; name: string; text: string; points?: string[]; link: { to: string; label: string } }[] = [
+/** Each programme has a moving picture in src/assets/scenes, named after its id. */
+export const PROGRAMMES: { id: string; name: string; alt: string; text: string; points?: string[]; link: { to: string; label: string } }[] = [
   {
     id: 'health', name: 'Health outreach',
+    alt: 'A nurse holds a boy’s hand beside a table with a first aid box.',
     text: 'Volunteers take free medical care to rural and urban areas, working through government and private hospitals, laboratories and counselling centres. The programme is for people with physical disabilities, street children, and poor women and widows.',
     points: ['Outreaches in rural and urban areas', 'Seasonal medical-care programmes', 'Counselling online, by phone and in person'],
     link: { to: '/apply/volunteer', label: 'Volunteer your skills' },
   },
   {
     id: 'one-day', name: 'One day for the needy',
+    alt: 'A trader at a fruit stall gives a basket of fruit to a schoolgirl.',
     text: 'Once a month, people give one day to someone in need. A trader gives a day at the market, a nurse gives a day of care, a civil servant gives a day’s salary. Its motto is “I care 4 U”.',
     link: { to: '/apply/volunteer', label: 'Give your one day' },
   },
   {
     id: 'caregiving-day', name: 'International caregiving day',
+    alt: 'Four children hold hands in front of a turning globe.',
     text: 'Once a year, ACCF members and friends around the world hold One Day for the Needy together.',
     link: { to: '/apply/member', label: 'Become a member' },
   },
   {
     id: 'adopt-a-star', name: 'Adopt a star',
+    alt: 'A girl sings and a boy in a wheelchair waves on a stage under a gold star.',
     text: 'ACCF looks for children and young people with special talent, especially those living with a disability or on the street, and finds citizens and organisations who will support them.',
     points: ['Education', 'Skill acquisition', 'Personal development'],
     link: { to: '/apply/message', label: 'Suggest a talented child' },
   },
   {
     id: 'community', name: 'Community development',
+    alt: 'Three villagers fetch water from a hand pump beside round houses.',
     text: 'Work with rural communities on health, education, the environment and empowerment, from community health care outreach to enlightenment campaigns.',
     link: { to: '/apply/message', label: 'Tell us about a community' },
   },
   {
     id: 'education', name: 'Support for schools',
+    alt: 'Three pupils cheer with a trophy in front of a chalkboard that says School competition.',
     text: 'Scholarships are one part of ACCF’s education work. The rest goes to the schools themselves.',
     points: ['School competitions that come with rewards and scholarships', 'Cross-cultural and bilingual competitions', 'Study aids for rural education centres', 'Retraining for rural school teachers'],
     link: { to: '/apply/platinum?support=School+award+or+competition', label: 'Enter your school' },
   },
   {
     id: 'family-house', name: 'Family house',
+    alt: 'A caregiver and two children wave in front of a house with lit windows.',
     text: 'A home where homeless children are cared for and trained until they turn 18, planned in partnership with orphanage homes.',
     link: { to: '/apply/member-organisation', label: 'Partner with ACCF' },
   },
   {
     id: 'club', name: 'Caregivers club',
+    alt: 'Four members raise their hands under coloured bunting.',
     text: 'A place to meet people who share the ACCF vision, in schools, NYSC, civil organisations, markets, villages and online.',
     link: { to: '/apply/member', label: 'Join a club' },
   },
+]
+
+/** Moving pictures for the SME school, in the order of SME_DEPARTMENTS. */
+export const TRADE_SCENES = [
+  { scene: 'agriculture', alt: 'A farmer in a straw hat waters a row of maize.' },
+  { scene: 'artiste', alt: 'A painter works on a picture of a house at an easel, between two clay pots.' },
+  { scene: 'chemical', alt: 'Two students in white mix coloured liquids at a bench with bars of soap.' },
+  { scene: 'e-commerce', alt: 'A seller holds a parcel beside a large phone that shows an online shop.' },
+  { scene: 'computer', alt: 'Two students type on laptops in front of a screen of code.' },
+  { scene: 'entertainment', alt: 'A singer and a drummer perform on a stage between two speakers.' },
 ]
 
 export const AIMS = [

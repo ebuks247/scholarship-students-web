@@ -7,6 +7,7 @@ import { isDemo } from './lib/api.ts'
 import { Layout } from './ui.tsx'
 import { Home } from './pages/Home.tsx'
 import { Contact } from './pages/Contact.tsx'
+import { EduLoan } from './pages/EduLoan.tsx'
 import { Package, Scholarships } from './pages/Scholarships.tsx'
 import { About, GetInvolved, NotFound, Privacy, Programmes, Skills } from './pages/Info.tsx'
 import { Apply, ApplyIndex } from './pages/Apply.tsx'
@@ -25,6 +26,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="about" element={<About />} />
           <Route path="scholarships" element={<Scholarships />} />
           <Route path="scholarships/:id" element={<Package />} />
+          <Route path="edu-loan" element={<EduLoan />} />
           <Route path="skills" element={<Skills />} />
           <Route path="programmes" element={<Programmes />} />
           <Route path="get-involved" element={<GetInvolved />} />

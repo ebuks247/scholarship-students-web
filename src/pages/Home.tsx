@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { NEEDS, OFFICES, PACKAGES, type Cover } from '../content.ts'
+import { FORMS } from '../../shared/forms.ts'
 import { CAMEROON, NEIGHBOURS, NIGERIA } from '../map.ts'
 import { MotionButton, To, Zigzag, usePage, useRow, useSeen, useStill } from '../ui.tsx'
 import assembly from '../assets/assembly.webp'
@@ -78,7 +79,7 @@ const ICONS = {
 const NUMBERS: [keyof typeof ICONS, string, string][] = [
   ['layers', '4', 'Scholarship packages'],
   ['coin', '₦2,500,000', 'Largest award'],
-  ['form', '9', 'Forms you can send online'],
+  ['form', String(FORMS.length), 'Forms you can send online'],
   ['tool', '6', 'Trades at the SME school'],
 ]
 
@@ -186,7 +187,7 @@ function SchoolLife() {
   )
 }
 
-const naira = (n: number) => `₦${n.toLocaleString('en-NG')}`
+export const naira = (n: number) => `₦${n.toLocaleString('en-NG')}`
 
 /** Type of help from the size of the fee. The limits are the ones in the package rules. */
 function Calculator() {
@@ -225,7 +226,7 @@ function Calculator() {
   )
 }
 
-function Slider({ id, label, value, show, onChange, ...range }: { id: string; label: string; value: number; show: string; min: number; max: number; step: number; onChange: (n: number) => void }) {
+export function Slider({ id, label, value, show, onChange, ...range }: { id: string; label: string; value: number; show: string; min: number; max: number; step: number; onChange: (n: number) => void }) {
   return (
     <div className="slider">
       <label htmlFor={id}>{label}</label><output htmlFor={id}>{show}</output>
@@ -393,7 +394,7 @@ function More() {
       <div className="wrap masonry">
         <ul><Tile art={plant} to="/skills">Learn a trade at the SME school</Tile><Tile to="/apply/sme-lifetime">Get help to start a small business of your own</Tile></ul>
         <ul><Tile to="/apply/volunteer">Give one day a month to someone in need</Tile><Tile art={star} to="/programmes#adopt-a-star">Get support for your talent</Tile></ul>
-        <ul><Tile art={cup} to="/skills#exhibitions">Enter an exhibition</Tile><Tile to="/programmes#health">Free medical care at health outreaches</Tile></ul>
+        <ul><Tile art={cup} to="/skills#exhibitions">Enter an exhibition</Tile><Tile to="/edu-loan">Borrow with an Edu-Loan and pay small small</Tile><Tile to="/programmes#health">Free medical care at health outreaches</Tile></ul>
       </div>
     </section>
   )
