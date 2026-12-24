@@ -6,8 +6,8 @@ import { PageHead, usePage } from '../ui.tsx'
 import { NotFound } from './Info.tsx'
 
 const TONES: Record<string, string> = {
-  gold: 'gold', platinum: 'platinum', star: 'star', 'sme-school': 'gold', exhibition: 'gold', 'sme-lifetime': 'gold',
-  member: 'star', 'member-organisation': 'star', volunteer: 'star', message: 'star',
+  bronze: 'bronze', gold: 'gold', platinum: 'platinum', 'sme-school': 'gold', exhibition: 'gold', 'sme-lifetime': 'gold',
+  member: 'bronze', 'member-organisation': 'bronze', volunteer: 'bronze', message: 'bronze',
 }
 
 export function ApplyIndex() {
