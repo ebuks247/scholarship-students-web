@@ -38,7 +38,7 @@ export function Skills() {
       </PageHead>
       <section className="band">
         <div className="wrap split">
-          <div><h2>SME School</h2><Link className="button" to="/apply/sme-school">Apply to the SME School</Link></div>
+          <div><h2>SME School</h2><p>Part of the <Link to="/scholarships/platinum">Platinum Package</Link>.</p><Link className="button" to="/apply/sme-school">Apply to the SME School</Link></div>
           <ul className="departments">{SME_DEPARTMENTS.map((d) => <li key={d}>{d}</li>)}</ul>
         </div>
       </section>
@@ -53,6 +53,7 @@ export function Skills() {
           <h2>Lifetime SME Package</h2>
           <div className="prose">
             <p>ACCF helps you start a small business. Once the starting capital has been raised, you manage it and own it completely.</p>
+            <p>Part of the <Link to="/scholarships/platinum">Platinum Package</Link>, from ₦1,000,000 to ₦2,500,000.</p>
             <Link className="button" to="/apply/sme-lifetime">Apply for the Lifetime Package</Link>
           </div>
         </div>

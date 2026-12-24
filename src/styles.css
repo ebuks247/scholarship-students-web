@@ -71,14 +71,14 @@ main:focus, h1:focus { outline: none; }
 .needs { border: 0; padding: 0; }
 .needs legend { font-size: 1rem; font-weight: 400; font-stretch: 100%; letter-spacing: 0; padding: 0; margin-bottom: 6px; }
 /* The marker under the options travels with the letters. */
-.options { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-bottom: 1.5px solid rgb(16 35 27 / .22); }
+.options { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-bottom: 1.5px solid rgb(16 35 27 / .22); }
 .options label { position: relative; display: flex; cursor: pointer; }
 .options input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .options span { flex: 1; display: flex; align-items: center; min-height: 60px; padding: 6px 16px 10px 0; line-height: 1.3; color: rgb(16 35 27 / .78); transition: color .2s; }
 .options label:hover span { color: var(--ink); }
 .options input:checked + span { color: var(--ink); font-weight: 650; }
 .options input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
-.marker { position: absolute; left: 0; bottom: -2.5px; width: calc(100% / 6); height: 4px; border-radius: 4px; background: var(--ink); transform: translateX(calc(var(--pos, 0) * 100%)); }
+.marker { position: absolute; left: 0; bottom: -2.5px; width: calc(100% / 7); height: 4px; border-radius: 4px; background: var(--ink); transform: translateX(calc(var(--pos, 0) * 100%)); }
 
 /* A letter is folded at --open: 0 and lies flat at --open: 1. The flap turns on the fold. */
 .letters { --step: 690px; --panel-w: 440px; --panel-h: clamp(276px, 100vh - 350px, 430px); position: relative; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 6px calc(50% - var(--step) / 2) 72px; margin-bottom: -48px; }
