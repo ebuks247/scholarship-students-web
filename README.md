@@ -1,6 +1,6 @@
 # scholarship-students-web
 
-The website of the Afro-Child Caregivers Foundation (ACCF). Students can compare the Silver, Gold, Platinum and Star scholarship packages, apply online, and check their application with a reference and phone number. Schools, volunteers, members and SME applicants have forms too. ACCF staff read and answer everything at `/staff`.
+The website of the Afro-Child Caregivers Foundation (ACCF). Students can compare the Bronze, Silver, Gold and Platinum scholarship packages, apply online, and check their application with a reference and phone number. Schools, volunteers, members and SME applicants have forms too. ACCF staff read and answer everything at `/staff`.
 
 This branch has a design in the style of spironet.com. The words, pictures and logo are ACCF's own.
 
