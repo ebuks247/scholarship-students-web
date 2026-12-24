@@ -5,6 +5,11 @@ import { ApiError, api } from '../lib/api.ts'
 import { PageHead, usePage } from '../ui.tsx'
 import { NotFound } from './Info.tsx'
 
+const TONES: Record<string, string> = {
+  gold: 'gold', platinum: 'platinum', star: 'star', 'sme-school': 'gold', exhibition: 'gold', 'sme-lifetime': 'gold',
+  member: 'star', 'member-organisation': 'star', volunteer: 'star', message: 'star',
+}
+
 export function ApplyIndex() {
   usePage('All forms')
   return (
@@ -119,7 +124,7 @@ function FormPage({ form }: { form: Form }) {
 
   return (
     <>
-      <PageHead title={form.title}><p>{form.summary}</p></PageHead>
+      <PageHead title={form.title} tone={TONES[form.id] ?? 'silver'}><p>{form.summary}</p></PageHead>
       <form className="wrap paper" onSubmit={send} noValidate>
         {wrong.length > 0 && (
           <div className="summary" ref={summary} tabIndex={-1} role="alert">

@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, MemoryRouter, Route, Routes } from 'react-router'
-import '@fontsource-variable/mona-sans/wdth.css'
+import '@fontsource-variable/onest/wght.css'
 import './styles.css'
 import { isDemo } from './lib/api.ts'
 import { Layout } from './ui.tsx'

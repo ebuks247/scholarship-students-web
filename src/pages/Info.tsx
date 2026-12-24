@@ -7,7 +7,7 @@ export function Programmes() {
   usePage('Programmes')
   return (
     <>
-      <PageHead title="Programmes">
+      <PageHead title="Programmes" tone="platinum">
         <p>ACCF works on health, education and personal development, for people who are too often left out.</p>
       </PageHead>
       <div className="wrap rows">
@@ -33,7 +33,7 @@ export function Skills() {
   usePage('Skills and exhibitions')
   return (
     <>
-      <PageHead title="Skills and exhibitions">
+      <PageHead title="Skills and exhibitions" tone="gold">
         <p>ACCF’s small and medium enterprise (SME) centres are planned for each zonal office, to teach skills and help young people start businesses.</p>
       </PageHead>
       <section className="band">
@@ -65,7 +65,7 @@ export function GetInvolved() {
   usePage('Get involved')
   return (
     <>
-      <PageHead title="Get involved">
+      <PageHead title="Get involved" tone="star">
         <p>Everyone who works on ACCF’s health programmes is a volunteer. You can give time, skills or sponsorship.</p>
       </PageHead>
       <div className="wrap rows">
