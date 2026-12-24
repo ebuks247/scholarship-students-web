@@ -36,18 +36,25 @@ export const PACKAGES: {
     ],
   },
   {
-    id: 'platinum', name: 'Platinum', limit: '₦1,000,000 to ₦2,500,000', award: { before: 'From ₦1,000,000 up to', figure: '₦2,500,000' }, short: 'Awards for classes and schools',
-    use: 'Schools apply for each award',
-    intro: 'A group scholarship. Classes and schools compete, and students win awards.',
+    id: 'platinum', name: 'Platinum', limit: '₦1,000,000 to ₦2,500,000', award: { before: 'From ₦1,000,000 up to', figure: '₦2,500,000' }, short: 'School awards, skills and small businesses',
+    use: 'One form for each award, course or business',
+    intro: 'For schools that compete for awards, and for people who want to learn a trade or start a small business.',
     covers: [
       'Inter-class and inter-school scholarship awards',
+      'SME school: training in one of six trades',
+      'Lifetime SME package: help to start a small business that you manage and own',
       'First state secondary schools awards',
       'Private school competitions at local, state and federal level',
       'Science secondary school competitions',
       'Language translation award in Igbo, Hausa, Yoruba and English',
       '“Who is Who” award for students in all levels and all subjects',
     ],
-    rules: ['The school applies, not the student.', 'Awards go from ₦1,000,000 to ₦2,500,000.'],
+    rules: [
+      'For a school award, the school applies, not the student.',
+      'For SME school training or a small business, you apply for yourself.',
+      'Awards go from ₦1,000,000 to ₦2,500,000.',
+      'Once the starting capital for your business has been raised, you manage it and own it completely.',
+    ],
   },
 ]
 
@@ -76,6 +83,10 @@ export const NEEDS: { need: string; cover: Cover; pays: string; details: string[
   {
     need: 'An award for my class or school', cover: 'platinum', pays: 'For classes and schools',
     details: ['Your school applies for the group', 'Inter-class and inter-school awards', 'Science and language competitions'],
+  },
+  {
+    need: 'To learn a trade or start a business', cover: 'platinum', pays: 'For skills and SMEs',
+    details: ['Training in one of six trades', 'Or help to start a small business', 'You manage the business and own it'],
   },
 ]
 
@@ -111,7 +122,7 @@ export const PROGRAMMES: { id: string; name: string; text: string; points?: stri
     id: 'education', name: 'Support for schools',
     text: 'Scholarships are one part of ACCF’s education work. The rest goes to the schools themselves.',
     points: ['School competitions that come with rewards and scholarships', 'Cross-cultural and bilingual competitions', 'Study aids for rural education centres', 'Retraining for rural school teachers'],
-    link: { to: '/apply/platinum', label: 'Enter your school' },
+    link: { to: '/apply/platinum?support=School+award+or+competition', label: 'Enter your school' },
   },
   {
     id: 'family-house', name: 'Family house',
