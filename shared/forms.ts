@@ -94,15 +94,6 @@ const agree: Section = {
   ],
 }
 
-const referee = (n: number, title: string): Section => ({
-  title,
-  fields: [
-    { name: `referee${n}Name`, label: 'Full name', type: 'text' },
-    { name: `referee${n}Position`, label: 'Title or position', type: 'text' },
-    { name: `referee${n}Phone`, label: 'Phone number', type: 'tel' },
-  ],
-})
-
 const need: Field = { name: 'reason', label: 'Why do you need this grant?', type: 'textarea', hint: 'A few honest sentences are enough.' }
 
 const SECONDARY = 'Senior Secondary Schools grant'
@@ -110,8 +101,8 @@ const TAKE_ME = 'Take Me To School university grant'
 
 export const FORMS: Form[] = [
   {
-    id: 'silver', title: 'Silver Package', group: 'Scholarships', nameField: 'fullName',
-    summary: 'For one exam fee or university tuition payment, up to ₦35,000.',
+    id: 'bronze', title: 'Bronze Package', group: 'Scholarships', nameField: 'fullName',
+    summary: 'For one exam fee or university tuition payment, from ₦10,000 to ₦100,000.',
     sections: [
       aboutYou,
       {
@@ -120,7 +111,25 @@ export const FORMS: Form[] = [
           { name: 'grant', label: 'Fee to be paid', type: 'select', options: ['WAEC fee', 'NECO fee', 'JAMB fee', 'University tuition fee'] },
           { name: 'school', label: 'Name of your school or university', type: 'text' },
           { name: 'level', label: 'Your class or level', type: 'text', hint: 'For example SSS 3 or 200 level.' },
-          { name: 'amount', label: 'Amount needed in naira', type: 'number', min: 1, max: 35000, hint: 'Up to ₦35,000.' },
+          { name: 'amount', label: 'Amount needed in naira', type: 'number', min: 10000, max: 100000, hint: 'From ₦10,000 to ₦100,000.' },
+          need,
+        ],
+      },
+      agree,
+    ],
+  },
+  {
+    id: 'silver', title: 'Silver Package', group: 'Scholarships', nameField: 'fullName',
+    summary: 'For a larger school or tuition bill, from ₦100,000 to ₦500,000.',
+    sections: [
+      aboutYou,
+      {
+        title: 'What you need paid',
+        fields: [
+          { name: 'grant', label: 'Fee to be paid', type: 'select', options: ['School fees', 'Tuition fees'] },
+          { name: 'school', label: 'Name of your school or institution', type: 'text' },
+          { name: 'level', label: 'Your class or level', type: 'text', hint: 'For example SSS 3 or 200 level.' },
+          { name: 'amount', label: 'Amount needed in naira', type: 'number', min: 100000, max: 500000, hint: 'From ₦100,000 to ₦500,000.' },
           need,
         ],
       },
@@ -129,7 +138,7 @@ export const FORMS: Form[] = [
   },
   {
     id: 'gold', title: 'Gold Package', group: 'Scholarships', nameField: 'fullName',
-    summary: 'For all of senior secondary school, or university, polytechnic or college of education, from ₦36,000 to ₦250,000.',
+    summary: 'For all of senior secondary school, or university, polytechnic or college of education, from ₦500,000 to ₦1,000,000.',
     sections: [
       aboutYou,
       {
@@ -141,7 +150,7 @@ export const FORMS: Form[] = [
           { name: 'institutionType', label: 'Type of institution', type: 'select', options: ['University', 'Polytechnic', 'College of Education'], when: (v) => v.grant === TAKE_ME },
           { name: 'course', label: 'Course of study', type: 'text', when: (v) => v.grant === TAKE_ME },
           { name: 'level', label: 'Your current level', type: 'text', hint: 'For example 100 level or ND 1. You can apply from any level.', when: (v) => v.grant === TAKE_ME },
-          { name: 'amount', label: 'Amount needed in naira', type: 'number', min: 36000, max: 250000, hint: 'From ₦36,000 to ₦250,000.' },
+          { name: 'amount', label: 'Amount needed in naira', type: 'number', min: 500000, max: 1000000, hint: 'From ₦500,000 to ₦1,000,000.' },
           need,
         ],
       },
@@ -150,7 +159,7 @@ export const FORMS: Form[] = [
   },
   {
     id: 'platinum', title: 'Platinum Package', group: 'Scholarships', nameField: 'orgName',
-    summary: 'For classes and schools that want to enter an award or competition, with awards up to ₦500,000.',
+    summary: 'For classes and schools that want to enter an award or competition, with awards from ₦1,000,000 to ₦2,500,000.',
     sections: [
       aboutOrganisation('school'),
       {
@@ -169,26 +178,6 @@ export const FORMS: Form[] = [
           { name: 'reason', label: 'Anything else we should know', type: 'textarea', optional: true },
         ],
       },
-      agree,
-    ],
-  },
-  {
-    id: 'star', title: 'Star Package', group: 'Scholarships', nameField: 'fullName',
-    summary: 'A charity grant for talented people who cannot pay. You will need three referees.',
-    sections: [
-      aboutYou,
-      {
-        title: 'Your star',
-        fields: [
-          { name: 'area', label: 'Area you want support in', type: 'select', options: ['Education', 'Skill acquisition', 'Personal development'] },
-          { name: 'talent', label: 'What are you good at?', type: 'textarea' },
-          { name: 'means', label: 'Why can’t you or your family pay?', type: 'textarea' },
-          { name: 'evidence', label: 'What evidence can you show?', type: 'textarea', hint: 'For example a letter from your school or community. ACCF will ask to see it.' },
-        ],
-      },
-      referee(1, 'First referee: a traditional ruler'),
-      referee(2, 'Second referee: a religious leader'),
-      referee(3, 'Third referee: anyone who knows you well'),
       agree,
     ],
   },

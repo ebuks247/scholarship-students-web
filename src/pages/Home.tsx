@@ -12,11 +12,12 @@ import hero from '../assets/hero.webp'
 import heroSmall from '../assets/hero-m.webp'
 import show from '../assets/show.webp'
 import skills from '../assets/skills.webp'
+import silver from '../assets/silver.webp'
 import star from '../assets/star.webp'
 import trophy from '../assets/trophy.webp'
 import violet from '../assets/violet.webp'
 
-export const ART: Record<Cover, string> = { silver: exam, gold: bag, platinum: trophy, star }
+export const ART: Record<Cover, string> = { bronze: exam, silver, gold: bag, platinum: trophy }
 
 const PAYS = ['WAEC', 'NECO', 'JAMB', 'SSS 1 to 3', 'University', 'Polytechnic']
 
@@ -49,21 +50,33 @@ export function Home() {
       <section className="packages-home">
         <h2 className="wrap centre">One exam or a whole degree <span>There is a package for you</span></h2>
         <div className="wrap bento">
-          <article className="card full silver">
+          <article className="card full bronze">
             <div>
-              <p className="caps">Silver Package</p>
+              <p className="caps">Bronze Package</p>
               <h3>Pay for one exam or tuition fee</h3>
-              <p>A one-time grant of up to ₦35,000 for a WAEC, NECO, JAMB or university tuition fee.</p>
-              <GoLink to="/scholarships/silver">See Silver</GoLink>
+              <p>A one-time grant of ₦10,000 to ₦100,000 for a WAEC, NECO, JAMB or university tuition fee.</p>
+              <GoLink to="/scholarships/bronze">See Bronze</GoLink>
             </div>
             <FormMock />
+          </article>
+          <figure className="photo"><img src={amber} alt="" loading="lazy" /></figure>
+          <article className="card tall silver">
+            <div>
+              <p className="caps">Silver Package</p>
+              <h3>When the school bill is bigger</h3>
+              <p>From ₦100,000 to ₦500,000 for a larger school or tuition bill.</p>
+              <GoLink to="/scholarships/silver">See Silver</GoLink>
+            </div>
+            <div className="notes" aria-hidden="true">
+              <div><i><Crest /></i><p><b>Form sent</b>Keep your reference safe. You need it to check the answer.</p><small>Just now</small></div>
+            </div>
           </article>
           <figure className="photo"><img src={violet} alt="" loading="lazy" /></figure>
           <article className="card tall gold">
             <div>
               <p className="caps">Gold Package</p>
               <h3>Go all the way through school</h3>
-              <p>From ₦36,000 to ₦250,000 for senior secondary school, university, polytechnic or college.</p>
+              <p>From ₦500,000 to ₦1,000,000 for senior secondary school, university, polytechnic or college.</p>
               <GoLink to="/scholarships/gold">See Gold</GoLink>
             </div>
             <img className="globe" src={globe} alt="" loading="lazy" />
@@ -72,24 +85,12 @@ export function Home() {
             <div>
               <p className="caps">Platinum Package</p>
               <h3>Win awards for your whole school</h3>
-              <p>Classes and schools compete for awards of up to ₦500,000.</p>
+              <p>Classes and schools compete for awards of ₦1,000,000 to ₦2,500,000.</p>
               <GoLink to="/scholarships/platinum">See Platinum</GoLink>
             </div>
             <div className="trophy" aria-hidden="true">
               <img src={trophy} alt="" loading="lazy" />
               {['Science', 'Igbo', 'Hausa', 'Yoruba', 'English'].map((s) => <span key={s}>{s}</span>)}
-            </div>
-          </article>
-          <figure className="photo"><img src={amber} alt="" loading="lazy" /></figure>
-          <article className="card tall star">
-            <div>
-              <p className="caps">Star Package</p>
-              <h3>Talent, but no means to pay?</h3>
-              <p>Charity support for education, skills and personal development. ACCF sets the amount case by case.</p>
-              <GoLink to="/scholarships/star">See Star</GoLink>
-            </div>
-            <div className="notes" aria-hidden="true">
-              <div><i><Crest /></i><p><b>Form sent</b>Keep your reference safe. You need it to check the answer.</p><small>Just now</small></div>
             </div>
           </article>
         </div>
@@ -123,7 +124,7 @@ export function Home() {
   )
 }
 
-/** A picture of the Silver form, drawn in HTML so it stays sharp. */
+/** A picture of the Bronze form, drawn in HTML so it stays sharp. */
 function FormMock() {
   return (
     <div className="mock" aria-hidden="true">
@@ -133,7 +134,7 @@ function FormMock() {
       </div>
       <div className="mock-front">
         <p className="mock-tabs"><b>WAEC</b><b>NECO</b><b>JAMB</b></p>
-        {[['Fee', 'Exam registration'], ['Amount', '₦35,000 at most'], ['Your school', ''], ['State', ''], ['Reference', 'You get this when you send']].map(([k, v]) => (
+        {[['Fee', 'Exam registration'], ['Amount', '₦100,000 at most'], ['Your school', ''], ['State', ''], ['Reference', 'You get this when you send']].map(([k, v]) => (
           <p key={k}><span>{k}</span>{v ? <b>{v}</b> : <i />}<em><svg viewBox="0 0 20 20"><path d="m5 10.5 3.5 3.5L15 7" /></svg></em></p>
         ))}
       </div>
