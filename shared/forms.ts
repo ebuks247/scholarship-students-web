@@ -65,14 +65,18 @@ const contact: Field[] = [
   { name: 'town', label: 'Town or village', type: 'text' },
 ]
 
+const guardian = (when: Field['when']): Field[] => [
+  { name: 'guardianName', label: 'Parent or guardian’s full name', type: 'text', when, hint: 'Needed because you are under 18.' },
+  { name: 'guardianPhone', label: 'Parent or guardian’s phone number', type: 'tel', when },
+]
+
 const aboutYou: Section = {
   title: 'About you',
   fields: [
     { name: 'fullName', label: 'Full name', type: 'text', hint: 'As it appears on your school records.' },
     { name: 'dob', label: 'Date of birth', type: 'date' },
     ...contact,
-    { name: 'guardianName', label: 'Parent or guardian’s full name', type: 'text', when: isMinor, hint: 'Needed because you are under 18.' },
-    { name: 'guardianPhone', label: 'Parent or guardian’s phone number', type: 'tel', when: isMinor },
+    ...guardian(isMinor),
   ],
 }
 
@@ -86,17 +90,32 @@ const aboutOrganisation = (what: string): Section => ({
   ],
 })
 
-const agree: Section = {
+const agreeWhen = (minor: Field['when']): Section => ({
   title: 'Before you send',
   fields: [
     { name: 'consent', label: 'The information I have given is true, and ACCF may use it to handle this form.', type: 'checkbox' },
-    { name: 'guardianConsent', label: 'My parent or guardian knows about this form and agrees to it.', type: 'checkbox', when: isMinor },
+    { name: 'guardianConsent', label: 'My parent or guardian knows about this form and agrees to it.', type: 'checkbox', when: minor },
   ],
-}
+})
+const agree = agreeWhen(isMinor)
 
 const need: Field = { name: 'reason', label: 'Why do you need this grant?', type: 'textarea', hint: 'A few honest sentences are enough.' }
 
 const SECONDARY = 'Senior Secondary Schools grant'
+/** The three parts of the Platinum Package. The form asks only the questions for the part chosen. */
+export const PLATINUM = { school: 'School award or competition', training: 'SME School training', business: 'Lifetime SME Package' }
+const forSchool = (v: Values) => v.support === PLATINUM.school
+const forTraining = (v: Values) => v.support === PLATINUM.training
+const forBusiness = (v: Values) => v.support === PLATINUM.business
+const forOnePerson = (v: Values) => forTraining(v) || forBusiness(v)
+const youngApplicant = (v: Values) => forOnePerson(v) && isMinor(v)
+
+/** The skills and business parts of Platinum keep their own addresses, which open the form at that part. */
+export const PLATINUM_PARTS = [
+  { id: 'sme-school', title: 'SME School', summary: 'Learn a trade or business skill in one of six departments. Part of the Platinum Package.', support: PLATINUM.training },
+  { id: 'sme-lifetime', title: 'Lifetime SME Package', summary: 'Ask ACCF to help start a small business that you will manage and own. Part of the Platinum Package.', support: PLATINUM.business },
+]
+
 const TAKE_ME = 'Take Me To School university grant'
 
 export const FORMS: Form[] = [
@@ -158,43 +177,62 @@ export const FORMS: Form[] = [
     ],
   },
   {
-    id: 'platinum', title: 'Platinum Package', group: 'Scholarships', nameField: 'orgName',
-    summary: 'For classes and schools that want to enter an award or competition, with awards from ₦1,000,000 to ₦2,500,000.',
+    id: 'platinum', title: 'Platinum Package', group: 'Scholarships', nameField: 'fullName',
+    summary: 'For school awards and competitions, SME School training, or money to start a small business, from ₦1,000,000 to ₦2,500,000.',
     sections: [
-      aboutOrganisation('school'),
+      {
+        title: 'What you are applying for',
+        fields: [{ name: 'support', label: 'Type of support', type: 'select', options: [PLATINUM.school, PLATINUM.training, PLATINUM.business] }],
+      },
+      {
+        title: 'About the school',
+        fields: [
+          { name: 'orgName', label: 'Name of the school', type: 'text', when: forSchool },
+          { name: 'role', label: 'Your role in the school', type: 'text', when: forSchool },
+        ],
+      },
+      {
+        title: 'About you',
+        fields: [
+          { name: 'fullName', label: 'Your full name', type: 'text' },
+          { name: 'dob', label: 'Date of birth', type: 'date', when: forOnePerson },
+          ...contact.map((f) => (f.name === 'state' ? { ...f, label: 'State' } : f)),
+          ...guardian(youngApplicant),
+        ],
+      },
       {
         title: 'Your entry',
         fields: [
           {
-            name: 'award', label: 'Award you are entering', type: 'select', options: [
+            name: 'award', label: 'Award you are entering', type: 'select', when: forSchool, options: [
               'Inter-class scholarship award', 'Inter-school scholarship award', 'First state secondary schools award',
               'Private schools competition', 'Science secondary schools competition',
               'Language translation scholarship award', '“Who is Who” scholarship award',
             ],
           },
-          { name: 'languages', label: 'Language', type: 'select', options: ['Igbo', 'Hausa', 'Yoruba', 'English'], when: (v) => (v.award ?? '').startsWith('Language') },
-          { name: 'students', label: 'How many students will take part?', type: 'number', min: 1, max: 5000 },
-          { name: 'classes', label: 'Classes taking part', type: 'text', hint: 'For example JSS 3 and SSS 1.' },
-          { name: 'reason', label: 'Anything else we should know', type: 'textarea', optional: true },
+          { name: 'languages', label: 'Language', type: 'select', options: ['Igbo', 'Hausa', 'Yoruba', 'English'], when: (v) => forSchool(v) && (v.award ?? '').startsWith('Language') },
+          { name: 'students', label: 'How many students will take part?', type: 'number', min: 1, max: 5000, when: forSchool },
+          { name: 'classes', label: 'Classes taking part', type: 'text', hint: 'For example JSS 3 and SSS 1.', when: forSchool },
+          { name: 'reason', label: 'Anything else we should know', type: 'textarea', optional: true, when: forSchool },
         ],
       },
-      agree,
-    ],
-  },
-  {
-    id: 'sme-school', title: 'SME School', group: 'Skills and exhibitions', nameField: 'fullName',
-    summary: 'Learn a trade or business skill in one of six departments.',
-    sections: [
-      aboutYou,
       {
         title: 'Your training',
         fields: [
-          { name: 'department', label: 'Department', type: 'select', options: SME_DEPARTMENTS },
-          { name: 'experience', label: 'What experience do you have already?', type: 'textarea', optional: true, hint: 'It is fine to have none.' },
-          { name: 'reason', label: 'What do you want to do with the skill?', type: 'textarea' },
+          { name: 'department', label: 'Department', type: 'select', options: SME_DEPARTMENTS, when: forTraining },
+          { name: 'experience', label: 'What experience do you have already?', type: 'textarea', optional: true, hint: 'It is fine to have none.', when: forTraining },
+          { name: 'goal', label: 'What do you want to do with the skill?', type: 'textarea', when: forTraining },
         ],
       },
-      agree,
+      {
+        title: 'Your business',
+        fields: [
+          { name: 'business', label: 'What business do you want to start?', type: 'text', when: forBusiness },
+          { name: 'description', label: 'How will it make money?', type: 'textarea', when: forBusiness },
+          { name: 'amount', label: 'Starting capital needed in naira', type: 'number', min: 1000000, max: 2500000, hint: 'From ₦1,000,000 to ₦2,500,000.', when: forBusiness },
+        ],
+      },
+      agreeWhen(youngApplicant),
     ],
   },
   {
@@ -209,22 +247,6 @@ export const FORMS: Form[] = [
           { name: 'school', label: 'School, institution or group', type: 'text', optional: true },
           { name: 'entryTitle', label: 'Name of your entry', type: 'text' },
           { name: 'description', label: 'Describe your entry', type: 'textarea' },
-        ],
-      },
-      agree,
-    ],
-  },
-  {
-    id: 'sme-lifetime', title: 'Lifetime SME Package', group: 'Skills and exhibitions', nameField: 'fullName',
-    summary: 'Ask ACCF to help start a small business that you will manage and own.',
-    sections: [
-      aboutYou,
-      {
-        title: 'Your business',
-        fields: [
-          { name: 'business', label: 'What business do you want to start?', type: 'text' },
-          { name: 'description', label: 'How will it make money?', type: 'textarea' },
-          { name: 'amount', label: 'Starting capital needed in naira', type: 'number', min: 1 },
         ],
       },
       agree,
@@ -297,6 +319,9 @@ export const findForm = (id: string | undefined) => FORMS.find((f) => f.id === i
 
 export const activeFields = (form: Form, v: Values) =>
   form.sections.flatMap((s) => s.fields).filter((f) => !f.when || f.when(v))
+
+/** The name staff see in the list: the school or organisation if there is one, otherwise the person. */
+export const applicantName = (form: Form, clean: Values) => clean.orgName ?? clean[form.nameField]
 
 /** The last ten digits, so 0803…, +234 803… and 234803… all match. */
 export const phoneKey = (phone: string) => phone.replace(/\D/g, '').slice(-10)

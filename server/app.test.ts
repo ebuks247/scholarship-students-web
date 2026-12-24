@@ -4,7 +4,7 @@ import { after, before, test } from 'node:test'
 import type { Server } from 'node:http'
 import { createApp } from './app.ts'
 import { openStore } from './store.ts'
-import { FORMS, checkForm, findForm, type Values } from '../shared/forms.ts'
+import { FORMS, PLATINUM, applicantName, checkForm, findForm, type Values } from '../shared/forms.ts'
 
 const PASSWORD = 'a-long-test-password'
 let server: Server
@@ -79,7 +79,21 @@ test('package limits are the ones ACCF set', () => {
   assert.deepEqual(limits('bronze'), [10000, 100000])
   assert.deepEqual(limits('silver'), [100000, 500000])
   assert.deepEqual(limits('gold'), [500000, 1000000])
+  assert.deepEqual(limits('platinum'), [1000000, 2500000])
   assert.equal(findForm('star'), undefined)
+})
+
+test('the Platinum form asks only about the part chosen', () => {
+  const form = findForm('platinum')!
+  const person = { fullName: 'Ada Test', dob: '2000-05-01', phone: '08031234567', state: 'Enugu', town: 'Nsukka', consent: 'yes' }
+  const check = (v: Values) => checkForm(form, { ...person, ...v })
+  assert.deepEqual(check({ support: PLATINUM.training, department: 'Computer', goal: 'Work' }).errors, {})
+  assert.deepEqual(Object.keys(check({ support: PLATINUM.business, business: 'Bakery', description: 'Bread', amount: '999999' }).errors), ['amount'])
+  assert.deepEqual(Object.keys(check({ support: PLATINUM.school }).errors).sort(), ['award', 'classes', 'orgName', 'role', 'students'])
+  const school = check({ support: PLATINUM.school, dob: '2020-01-01', orgName: 'Test School', role: 'Head', award: 'Inter-class scholarship award', students: '30', classes: 'JSS 3', business: 'Left over' })
+  assert.deepEqual(school.errors, {})
+  assert.equal(school.clean.business, undefined)
+  assert.equal(applicantName(form, school.clean), 'Test School')
 })
 
 test('every form has a name field, a phone and unique field names', () => {

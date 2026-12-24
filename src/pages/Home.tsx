@@ -84,13 +84,13 @@ export function Home() {
           <article className="card full platinum">
             <div>
               <p className="caps">Platinum Package</p>
-              <h3>Win awards for your whole school</h3>
-              <p>Classes and schools compete for awards of ₦1,000,000 to ₦2,500,000.</p>
+              <h3>Win awards, learn a trade or start a business</h3>
+              <p>From ₦1,000,000 to ₦2,500,000 for school awards, SME School training and small businesses.</p>
               <GoLink to="/scholarships/platinum">See Platinum</GoLink>
             </div>
             <div className="trophy" aria-hidden="true">
               <img src={trophy} alt="" loading="lazy" />
-              {['Science', 'Igbo', 'Hausa', 'Yoruba', 'English'].map((s) => <span key={s}>{s}</span>)}
+              {['Farming', 'Music', 'Science', 'Computers', 'Business'].map((s) => <span key={s}>{s}</span>)}
             </div>
           </article>
         </div>

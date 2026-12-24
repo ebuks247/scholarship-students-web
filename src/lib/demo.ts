@@ -1,6 +1,6 @@
 // Stands in for the server in the demo build. Everything stays in this browser.
 import { newRef, tidyRef, type Application } from '../../shared/applications.ts'
-import { checkForm, findForm, phoneKey } from '../../shared/forms.ts'
+import { applicantName, checkForm, findForm, phoneKey } from '../../shared/forms.ts'
 import { ApiError, type Api } from './api.ts'
 
 const KEY = 'accf-demo-applications'
@@ -34,7 +34,7 @@ export const demoApi: Api = {
     const { errors, clean } = checkForm(form, values)
     if (Object.keys(errors).length) throw new ApiError('Some answers need fixing.', 422, errors)
     const ref = newRef()
-    memory = [{ ref, form: formId, name: clean[form.nameField], phone: clean.phone, data: clean, status: 'Received', message: '', createdAt: at(0), updatedAt: at(0) }, ...memory]
+    memory = [{ ref, form: formId, name: applicantName(form, clean), phone: clean.phone, data: clean, status: 'Received', message: '', createdAt: at(0), updatedAt: at(0) }, ...memory]
     save()
     return ref
   },
