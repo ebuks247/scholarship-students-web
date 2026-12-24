@@ -22,7 +22,7 @@ import uni from '../assets/uni.webp'
 export const ART: Record<Cover, string> = { bronze: exam, silver, gold: bag, platinum: cupWide }
 
 /** One picture for each need, in the order of NEEDS. */
-const NEED_ART = [exam, uni, silver, bag, room, cupWide]
+const NEED_ART = [exam, uni, silver, bag, room, cupWide, plant]
 
 export function Home() {
   usePage('Scholarships for students')
@@ -63,7 +63,7 @@ const ICONS = {
 const NUMBERS: [keyof typeof ICONS, string, string][] = [
   ['layers', '4', 'Scholarship packages'],
   ['coin', '₦2,500,000', 'Largest award'],
-  ['form', '11', 'Forms you can send online'],
+  ['form', '9', 'Forms you can send online'],
   ['tool', '6', 'Trades at the SME school'],
 ]
 

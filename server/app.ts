@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import express, { type NextFunction, type Request, type Response } from 'express'
 import { STATUSES, tidyRef, type Status } from '../shared/applications.ts'
-import { checkForm, findForm } from '../shared/forms.ts'
+import { applicantName, checkForm, findForm } from '../shared/forms.ts'
 import type { Store } from './store.ts'
 
 const SESSION_HOURS = 8
@@ -58,7 +58,7 @@ export function createApp({ store, staffPassword, dist, trustProxy = false }: Op
     if (!form) return void res.status(400).json({ error: 'That form does not exist.' })
     const { errors, clean } = checkForm(form, req.body.values ?? {})
     if (Object.keys(errors).length) return void res.status(422).json({ error: 'Some answers need fixing.', errors })
-    res.status(201).json({ ref: store.add(form.id, clean[form.nameField], clean) })
+    res.status(201).json({ ref: store.add(form.id, applicantName(form, clean), clean) })
   })
 
   api.post('/status', limit(20, 15), (req, res) => {
