@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { CONTACT, tel } from './contact.ts'
 import { isDemo } from './lib/api.ts'
 
 export function usePage(title: string) {
@@ -9,6 +10,31 @@ export function usePage(title: string) {
 }
 
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
+// Moving pictures can be stopped by anyone, and start stopped for people whose device asks for less motion.
+let still = false
+const motionWatchers = new Set<() => void>()
+function setStill(value: boolean) {
+  still = value
+  document.documentElement.classList.toggle('still', value)
+  motionWatchers.forEach((tell) => tell())
+}
+if (calm()) setStill(true)
+
+export function useStill() {
+  return useSyncExternalStore((tell) => { motionWatchers.add(tell); return () => motionWatchers.delete(tell) }, () => still)
+}
+
+export function MotionButton() {
+  const stopped = useStill()
+  if (calm()) return null
+  return (
+    <button type="button" className="motion" onClick={() => setStill(!stopped)}>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d={stopped ? 'M6 4l10 6-10 6V4Z' : 'M5 4h3.500v12H5V4Zm6.500 0H15v12h-3.500V4Z'} /></svg>
+      {stopped ? 'Play motion' : 'Pause motion'}
+    </button>
+  )
+}
 
 export function Crest() {
   return (
@@ -74,11 +100,13 @@ export function PageHead({ title, art, children }: { title: string; art?: string
 }
 
 const NAV = [
+  ['/', 'Home'],
+  ['/about', 'About us'],
   ['/scholarships', 'Scholarships'],
   ['/skills', 'Skills'],
   ['/programmes', 'Programmes'],
   ['/get-involved', 'Get involved'],
-  ['/about', 'About'],
+  ['/contact', 'Contact us'],
 ]
 
 function Header() {
@@ -95,7 +123,7 @@ function Header() {
     <header className={open ? 'site-head open' : 'site-head'}>
       <Link to="/" className="brand" aria-label="ACCF, Afro-Child Caregivers Foundation, home"><Crest /><b>ACCF</b></Link>
       <nav aria-label="Main" id="menu">
-        {NAV.map(([to, label]) => <NavLink key={to} to={to}>{label}</NavLink>)}
+        {NAV.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'}>{label}</NavLink>)}
         <NavLink className="in-menu" to="/status">Check application</NavLink>
       </nav>
       <div className="head-actions">
@@ -110,7 +138,7 @@ function Header() {
 const FOOT: [string, [string, string][]][] = [
   ['Scholarships', [['/scholarships/bronze', 'Bronze package'], ['/scholarships/silver', 'Silver package'], ['/scholarships/gold', 'Gold package'], ['/scholarships/platinum', 'Platinum package']]],
   ['Skills', [['/skills', 'SME school'], ['/skills#exhibitions', 'Exhibitions'], ['/apply/sme-lifetime', 'Lifetime SME package']]],
-  ['ACCF', [['/about', 'About'], ['/programmes', 'Programmes'], ['/get-involved', 'Get involved'], ['/apply/message', 'Send a message']]],
+  ['ACCF', [['/', 'Home'], ['/about', 'About us'], ['/programmes', 'Programmes'], ['/get-involved', 'Get involved'], ['/contact', 'Contact us']]],
   ['Applying', [['/apply', 'All forms'], ['/status', 'Check application'], ['/privacy', 'Your information'], ['/staff', 'Staff sign-in']]],
 ]
 
@@ -132,6 +160,7 @@ export function Layout() {
           <div className="foot-brand">
             <p className="motto">Save that child, save the nation.</p>
             <p>Afro-Child Caregivers Foundation, Abuja, Nigeria. We care!</p>
+            <p className="foot-contact">{CONTACT.phones.map((p) => <a key={p} href={tel(p)}>{p}</a>)}<a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a></p>
           </div>
           <nav aria-label="Footer">
             {FOOT.map(([group, links]) => (

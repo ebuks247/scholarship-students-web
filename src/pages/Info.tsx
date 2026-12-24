@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { AIMS, OFFICES, POSE, PROGRAMMES } from '../content.ts'
 import { EXHIBITIONS, FORMS, SME_DEPARTMENTS } from '../../shared/forms.ts'
 import { PageHead, usePage } from '../ui.tsx'
+import lesson from '../assets/lesson.webp'
 
 export function Programmes() {
   usePage('Programmes')
@@ -90,10 +91,10 @@ export function GetInvolved() {
 }
 
 export function About() {
-  usePage('About ACCF')
+  usePage('About us')
   return (
     <>
-      <PageHead title="About ACCF">
+      <PageHead title="About us" art={lesson}>
         <p>Afro-Child Caregivers Foundation was founded to extend a caring hand to disadvantaged African children, and to give every child an equal chance at health, education and personal development.</p>
       </PageHead>
       <section className="band">
@@ -124,7 +125,7 @@ export function About() {
           <div className="prose">
             <p>The headquarters is in Abuja. Zonal offices are planned in {OFFICES.slice(0, -1).join(', ')} and {OFFICES.at(-1)}, with an office in Yaoundé, Cameroon.</p>
             <p>ACCF aims to work with government, exam bodies, schools, traditional rulers, religious organisations, the media and other charities.</p>
-            <Link className="button" to="/apply/message">Send a message</Link>
+            <Link className="button" to="/contact">Contact us</Link>
           </div>
         </div>
       </section>
