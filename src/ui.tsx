@@ -1,6 +1,5 @@
-import { useEffect, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
-import type { PACKAGES } from './content.ts'
 import { isDemo } from './lib/api.ts'
 
 export function usePage(title: string) {
@@ -9,41 +8,67 @@ export function usePage(title: string) {
   }, [title])
 }
 
+export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
 export function Crest() {
   return (
     <svg className="crest" viewBox="0 0 48 48" aria-hidden="true">
-      <g fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round">
+      <g fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round">
         <path d="M6 21c0 13 8 20 18 20s18-7 18-20" />
         <path d="M24 33V21M16 17l8 6 8-6" />
       </g>
-      <circle cx="24" cy="10" r="5" fill="currentColor" />
+      <circle cx="24" cy="10" r="5.5" fill="currentColor" />
     </svg>
   )
 }
 
-export function Letterhead() {
-  return <p className="letterhead"><Crest /><span>Afro-Child Caregivers Foundation</span></p>
+/** The arrow at the end of a pill button. */
+export const To = () => <svg className="to" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13m-5-5 5 5-5 5" /></svg>
+
+/** A carved zigzag that sits beside a heading. */
+export const Zigzag = () => <i className="zigzag" aria-hidden="true" />
+
+/** Moves a sideways row one card at a time and says when it has reached either end. */
+export function useRow<T extends HTMLElement>() {
+  const ref = useRef<T>(null)
+  const [ends, setEnds] = useState({ atStart: true, atEnd: false })
+  const look = useCallback(() => {
+    const r = ref.current!
+    setEnds({ atStart: r.scrollLeft < 8, atEnd: r.scrollLeft + r.clientWidth > r.scrollWidth - 8 })
+  }, [])
+  useEffect(() => {
+    look()
+    window.addEventListener('resize', look)
+    return () => window.removeEventListener('resize', look)
+  }, [look])
+  const step = (by: 1 | -1) => {
+    const r = ref.current!
+    const [a, b] = r.children as unknown as HTMLElement[]
+    r.scrollBy({ left: by * (b.offsetLeft - a.offsetLeft), behavior: calm() ? 'instant' : 'smooth' })
+  }
+  return { ref, look, step, ...ends }
 }
 
-/** A sheet of ACCF paper that sums up one package. */
-export function Sheet({ pack }: { pack: (typeof PACKAGES)[number] }) {
-  return (
-    <div className="sheet">
-      <Letterhead />
-      <p className="sheet-name">{pack.name}</p>
-      <p>{pack.short}</p>
-      <p className="figure"><span>{pack.award.before}</span>{pack.award.figure}</p>
-    </div>
-  )
+/** True once the element has come into view. */
+export function useSeen<T extends HTMLElement>() {
+  const ref = useRef<T>(null)
+  const [seen, setSeen] = useState(false)
+  useEffect(() => {
+    const watch = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); watch.disconnect() } }, { threshold: 0.4 })
+    watch.observe(ref.current!)
+    return () => watch.disconnect()
+  }, [])
+  return [ref, seen] as const
 }
 
-export function PageHead({ title, children }: { title: string; children?: ReactNode }) {
+export function PageHead({ title, art, children }: { title: string; art?: string; children?: ReactNode }) {
   return (
-    <header className="page-head">
+    <header className={art ? 'page-head with-art' : 'page-head'}>
       <div className="wrap">
         <h1>{title}</h1>
         {children}
       </div>
+      {art && <img src={art} alt="" />}
     </header>
   )
 }
@@ -54,6 +79,39 @@ const NAV = [
   ['/programmes', 'Programmes'],
   ['/get-involved', 'Get involved'],
   ['/about', 'About'],
+]
+
+function Header() {
+  const [open, setOpen] = useState(false)
+  const { pathname } = useLocation()
+  useEffect(() => setOpen(false), [pathname])
+  useEffect(() => {
+    if (!open) return
+    const shut = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    window.addEventListener('keydown', shut)
+    return () => window.removeEventListener('keydown', shut)
+  }, [open])
+  return (
+    <header className={open ? 'site-head open' : 'site-head'}>
+      <Link to="/" className="brand" aria-label="ACCF, Afro-Child Caregivers Foundation, home"><Crest /><b>ACCF</b></Link>
+      <nav aria-label="Main" id="menu">
+        {NAV.map(([to, label]) => <NavLink key={to} to={to}>{label}</NavLink>)}
+        <NavLink className="in-menu" to="/status">Check application</NavLink>
+      </nav>
+      <div className="head-actions">
+        <Link className="check" to="/status">Check application</Link>
+        <Link className="button blue" to="/apply">Apply</Link>
+        <button type="button" className="button pale burger" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>{open ? 'Close' : 'Menu'}</button>
+      </div>
+    </header>
+  )
+}
+
+const FOOT: [string, [string, string][]][] = [
+  ['Scholarships', [['/scholarships/silver', 'Silver Package'], ['/scholarships/gold', 'Gold Package'], ['/scholarships/platinum', 'Platinum Package'], ['/scholarships/star', 'Star Package']]],
+  ['Skills', [['/skills', 'SME School'], ['/skills#exhibitions', 'Exhibitions'], ['/apply/sme-lifetime', 'Lifetime SME Package']]],
+  ['ACCF', [['/about', 'About'], ['/programmes', 'Programmes'], ['/get-involved', 'Get involved'], ['/apply/message', 'Send a message']]],
+  ['Applying', [['/apply', 'All forms'], ['/status', 'Check application'], ['/privacy', 'Your information'], ['/staff', 'Staff sign-in']]],
 ]
 
 export function Layout() {
@@ -67,31 +125,24 @@ export function Layout() {
   return (
     <>
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus() }}>Skip to content</a>
-      {isDemo && <p className="demo-note">Preview copy. What you send stays in this browser and does not reach ACCF.</p>}
-      <header className="site-head">
-        <div className="wrap">
-          <Link to="/" className="brand"><Crest /><span><b>ACCF</b> <span>Afro-Child Caregivers Foundation</span></span></Link>
-          <Link to="/status" className="check-link">Check application</Link>
-          <nav aria-label="Main">
-            {NAV.map(([to, label]) => <NavLink key={to} to={to}>{label}</NavLink>)}
-          </nav>
-        </div>
-      </header>
+      <Header />
       <main id="main" tabIndex={-1}><Outlet /></main>
       <footer className="site-foot">
         <div className="wrap">
-          <div>
-            <p className="foot-motto">Save That Child, Save The Nation.</p>
+          <div className="foot-brand">
+            <p className="motto">Save That Child, Save The Nation.</p>
             <p>Afro-Child Caregivers Foundation, Abuja, Nigeria. We care!</p>
           </div>
           <nav aria-label="Footer">
-            <Link to="/apply">All forms</Link>
-            <Link to="/status">Check application</Link>
-            <Link to="/apply/message">Send a message</Link>
-            <Link to="/privacy">Your information</Link>
-            <Link to="/staff">Staff sign-in</Link>
+            {FOOT.map(([group, links]) => (
+              <div key={group}>
+                <h2>{group}</h2>
+                <ul>{links.map(([to, label]) => <li key={to}><Link to={to}>{label}</Link></li>)}</ul>
+              </div>
+            ))}
           </nav>
         </div>
+        {isDemo && <p className="demo-note">Preview copy. What you send stays in this browser and does not reach ACCF.</p>}
       </footer>
     </>
   )
