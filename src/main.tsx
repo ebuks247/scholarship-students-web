@@ -6,6 +6,7 @@ import './styles.css'
 import { isDemo } from './lib/api.ts'
 import { Layout } from './ui.tsx'
 import { Home } from './pages/Home.tsx'
+import { Contact } from './pages/Contact.tsx'
 import { Package, Scholarships } from './pages/Scholarships.tsx'
 import { About, GetInvolved, NotFound, Privacy, Programmes, Skills } from './pages/Info.tsx'
 import { Apply, ApplyIndex } from './pages/Apply.tsx'
@@ -21,12 +22,13 @@ createRoot(document.getElementById('root')!).render(
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<Home />} />
+          <Route path="about" element={<About />} />
           <Route path="scholarships" element={<Scholarships />} />
           <Route path="scholarships/:id" element={<Package />} />
           <Route path="skills" element={<Skills />} />
           <Route path="programmes" element={<Programmes />} />
           <Route path="get-involved" element={<GetInvolved />} />
-          <Route path="about" element={<About />} />
+          <Route path="contact" element={<Contact />} />
           <Route path="privacy" element={<Privacy />} />
           <Route path="apply" element={<ApplyIndex />} />
           <Route path="apply/:id" element={<Apply />} />

@@ -1,15 +1,24 @@
-import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { NEEDS, OFFICES, PACKAGES, type Cover } from '../content.ts'
 import { CAMEROON, NEIGHBOURS, NIGERIA } from '../map.ts'
-import { To, Zigzag, usePage, useRow, useSeen } from '../ui.tsx'
+import { MotionButton, To, Zigzag, usePage, useRow, useSeen, useStill } from '../ui.tsx'
+import assembly from '../assets/assembly.webp'
+import award from '../assets/award.webp'
 import bag from '../assets/bag.webp'
 import coins from '../assets/coins.webp'
 import cup from '../assets/cup.webp'
 import cupWide from '../assets/cup-w.webp'
 import exam from '../assets/exam.webp'
+import floatBook from '../assets/f-book.webp'
+import floatCap from '../assets/f-cap.webp'
+import floatGlobe from '../assets/f-globe.webp'
+import floatNote from '../assets/f-note.webp'
+import floatPencil from '../assets/f-pencil.webp'
+import floatStar from '../assets/f-star.webp'
 import hero from '../assets/hero.webp'
 import heroSmall from '../assets/hero-m.webp'
+import lesson from '../assets/lesson.webp'
 import net from '../assets/net.webp'
 import plant from '../assets/plant.webp'
 import room from '../assets/room.webp'
@@ -24,22 +33,28 @@ export const ART: Record<Cover, string> = { bronze: exam, silver, gold: bag, pla
 /** One picture for each need, in the order of NEEDS. */
 const NEED_ART = [exam, uni, silver, bag, room, cupWide, plant]
 
+const FLOATS = [floatPencil, floatBook, floatGlobe, floatStar, floatNote, floatCap]
+
 export function Home() {
   usePage('Scholarships for students')
   return (
     <>
       <section className="hero">
         <picture><source media="(max-width: 760px)" srcSet={heroSmall} /><img src={hero} alt="" fetchPriority="high" /></picture>
+        <div className="floats" aria-hidden="true">{FLOATS.map((src) => <span key={src}><img src={src} alt="" /></span>)}</div>
         <div className="hero-text">
-          <h1>Get help paying for school</h1>
+          <h1>{'Get help paying for school'.split(' ').map((w, i) => <span key={w} style={{ animationDelay: `${i * 90}ms` }}>{w} </span>)}</h1>
           <p>Scholarships from ACCF for exam fees, secondary school and university.</p>
         </div>
         <Link className="button blue" to="/scholarships">See the scholarships <To /></Link>
+        <MotionButton />
         <span className="scroll-hint" aria-hidden="true">Scroll to explore</span>
       </section>
       <div className="above-hero">
+        <Ticker />
         <Numbers />
         <Gold />
+        <SchoolLife />
         <Calculator />
         <Places />
         <Needs />
@@ -81,6 +96,14 @@ function Rolling({ value, on }: { value: string; on: boolean }) {
   )
 }
 
+const FEES = ['WAEC fees', 'NECO fees', 'JAMB fees', 'SSS 1 to 3', 'University', 'Polytechnic', 'College of education', 'School competitions', 'SME school', 'Small businesses']
+
+/** A band of what the packages pay for, passing by without end. Screen readers get one plain list. */
+function Ticker() {
+  const list = (copy: number) => <ul key={copy} aria-hidden={copy > 0 || undefined}>{FEES.map((f) => <li key={f}>{f}</li>)}</ul>
+  return <section className="ticker" aria-label="What ACCF scholarships help with"><div>{[0, 1, 2].map(list)}</div></section>
+}
+
 function Numbers() {
   const [ref, seen] = useSeen<HTMLDListElement>()
   return (
@@ -118,6 +141,46 @@ function Gold() {
           </div>
         </div>
         <p className="fine">Gold awards start at ₦500,000. Take Me To School money goes straight to your school, never out in cash.</p>
+      </div>
+    </section>
+  )
+}
+
+const SCENES = [
+  { tab: 'Assembly', art: assembly, alt: 'Illustration of five pupils in blue and white uniforms at morning assembly, beside the Nigerian flag.', title: 'Every child on the assembly ground', text: 'ACCF works to give every child an equal chance at health, education and personal development.', to: '/about', link: 'About us' },
+  { tab: 'Classroom', art: lesson, alt: 'Illustration of a teacher at a chalkboard while pupils raise their hands during a mathematics lesson.', title: 'Fees paid, so lessons go on', text: 'Get help with WAEC, NECO and JAMB fees, or with the whole of senior secondary school.', to: '/scholarships', link: 'See the scholarships' },
+  { tab: 'The big day', art: award, alt: 'Illustration of a graduate in a gown holding a letter, with two cheering pupils and confetti.', title: 'All the way to graduation', text: 'The Gold package can help you take up your place at university, polytechnic or college.', to: '/scholarships/gold', link: 'Explore Gold' },
+]
+
+/** Three school scenes that change by themselves until someone points at them, tabs in or stops the motion. */
+function SchoolLife() {
+  const [i, setI] = useState(0)
+  const [last, setLast] = useState(-1)
+  const [held, setHeld] = useState(false)
+  const [ref, seen] = useSeen<HTMLDivElement>()
+  const run = !useStill() && !held && seen
+  const go = (n: number) => { if (n !== i) { setLast(i); setI(n) } }
+  useEffect(() => {
+    if (!run) return
+    const t = setTimeout(() => go((i + 1) % SCENES.length), 6500)
+    return () => clearTimeout(t)
+  })
+  const s = SCENES[i]
+  return (
+    <section className="life">
+      <h2 className="wrap centre">School life, from assembly<br />to graduation</h2>
+      <div className={run ? 'stage run' : 'stage'} ref={ref} onPointerEnter={(e) => e.pointerType === 'mouse' && setHeld(true)} onPointerLeave={() => setHeld(false)} onFocus={(e) => setHeld(e.target.matches(':focus-visible'))} onBlur={() => setHeld(false)}>
+        <div className="screen">
+          {SCENES.map((x, n) => <img key={x.tab} src={x.art} alt={n === i ? x.alt : ''} className={n === i ? 'now' : n === last ? 'before' : ''} loading="lazy" />)}
+        </div>
+        <div className="caption" key={i}>
+          <h3>{s.title}</h3>
+          <p>{s.text}</p>
+          <Link className="button white" to={s.to}>{s.link} <To /></Link>
+        </div>
+        <div className="scenes" role="group" aria-label="Choose a scene">
+          {SCENES.map((x, n) => <button key={x.tab} type="button" aria-pressed={n === i} onClick={() => go(n)}>{x.tab}<i key={n === i ? 'on' : 'off'} /></button>)}
+        </div>
       </div>
     </section>
   )
@@ -178,15 +241,16 @@ const TOWNS: [string, number, number, 'end' | 'start'][] = [
 ]
 
 function Places() {
+  const [map, seen] = useSeen<HTMLElement>()
   return (
     <section className="places">
       <div className="wrap">
         <div className="beside"><h2>Offices planned<br />across Nigeria</h2><Zigzag /></div>
-        <figure className="map">
+        <figure className={seen ? 'map seen' : 'map'} ref={map}>
           <svg viewBox="150 20 900 600" role="img" aria-label={`Map of Nigeria. Headquarters in Abuja. Zonal offices planned in ${OFFICES.join(', ')}, and an office in Yaoundé, Cameroon.`}>
             <path className="far" d={NEIGHBOURS} /><path className="near" d={CAMEROON} /><path className="home" d={NIGERIA} />
             {TOWNS.map(([, x, y]) => <path key={x} className="line" d={`M536 298Q${(536 + x) / 2 + (y - 298) * 0.16} ${(298 + y) / 2 - (x - 536) * 0.16} ${x} ${y}`} />)}
-            {TOWNS.map(([name, x, y, side]) => <g key={name} className="town"><circle cx={x} cy={y} r="7" /><text x={x + (side === 'end' ? -20 : 20)} y={y + 6} textAnchor={side}>{name}</text></g>)}
+            {TOWNS.map(([name, x, y, side], n) => <g key={name} className="town" style={{ transitionDelay: `${n * 130}ms`, transformOrigin: `${x}px ${y}px` }}><circle cx={x} cy={y} r="7" /><text x={x + (side === 'end' ? -20 : 20)} y={y + 6} textAnchor={side}>{name}</text></g>)}
             <g className="town hq"><circle className="halo" cx="536" cy="298" r="26" /><circle cx="536" cy="298" r="12" /><text x="516" y="272" textAnchor="end">Abuja</text></g>
           </svg>
         </figure>
