@@ -65,7 +65,7 @@ export function GetInvolved() {
   usePage('Get involved')
   return (
     <>
-      <PageHead title="Get involved" tone="bronze">
+      <PageHead title="Get involved" tone="star">
         <p>Everyone who works on ACCF’s health programmes is a volunteer. You can give time, skills or sponsorship.</p>
       </PageHead>
       <div className="wrap rows">
@@ -139,7 +139,7 @@ export function Privacy() {
       <section className="band">
         <div className="wrap prose">
           <h2>What we keep</h2>
-          <p>Only what you type into a form: your name, contact details, date of birth and your answers. If you are under 18 we also keep your parent or guardian’s name and phone number.</p>
+          <p>Only what you type into a form: your name, contact details, date of birth and your answers. If you are under 18 we also keep your parent or guardian’s name and phone number. For a Star Package we keep your referees’ details, so tell them before you name them.</p>
           <h2>Who can see it</h2>
           <p>ACCF staff who handle applications. Anyone who has both your reference and your phone number can see the status of your application and any message from ACCF, but not the form itself.</p>
           <h2>Changing or removing it</h2>

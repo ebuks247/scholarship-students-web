@@ -1,27 +1,19 @@
 // The words and figures on the site, taken from the ACCF Foundation Profile and Action Plan.
 
-export type Cover = 'bronze' | 'silver' | 'gold' | 'platinum'
+export type Cover = 'silver' | 'gold' | 'platinum' | 'star'
 
 export const PACKAGES: {
   id: Cover; name: string; limit: string; award: { before: string; figure: string }; short: string; use: string; intro: string; covers: string[]; rules: string[]
 }[] = [
   {
-    id: 'bronze', name: 'Bronze', limit: '₦10,000 to ₦100,000', award: { before: 'From ₦10,000 up to', figure: '₦100,000' }, short: 'One exam or tuition fee',
+    id: 'silver', name: 'Silver', limit: 'Up to ₦35,000', award: { before: 'Up to', figure: '₦35,000' }, short: 'One exam or tuition fee',
     use: 'Up to three times with one ticket',
     intro: 'A flexible, one-time grant for a single fee that stands between you and your next step.',
     covers: ['WAEC, NECO or JAMB fee', 'University tuition fee'],
-    rules: ['Each award is a one-time grant.', 'Awards go from ₦10,000 to ₦100,000.', 'One entry ticket can be used three times.', 'The package runs for no more than four years.'],
-  },
-  // ACCF has given the amounts for Silver but not yet what it covers. The wording here is a placeholder.
-  {
-    id: 'silver', name: 'Silver', limit: '₦100,000 to ₦500,000', award: { before: 'From ₦100,000 up to', figure: '₦500,000' }, short: 'A larger school or tuition bill',
-    use: 'ACCF will tell you when you apply',
-    intro: 'For a school or tuition bill that is more than the Bronze Package can pay.',
-    covers: ['School or tuition fees from ₦100,000 to ₦500,000'],
-    rules: ['Awards go from ₦100,000 to ₦500,000.', 'ACCF decides on each application.'],
+    rules: ['Each award is a one-time grant.', 'The most you can receive is ₦35,000.', 'One entry ticket can be used three times.', 'The package runs for no more than four years.'],
   },
   {
-    id: 'gold', name: 'Gold', limit: '₦500,000 to ₦1,000,000', award: { before: 'From ₦500,000 up to', figure: '₦1,000,000' }, short: 'All of secondary school or university',
+    id: 'gold', name: 'Gold', limit: '₦36,000 to ₦250,000', award: { before: 'From ₦36,000 up to', figure: '₦250,000' }, short: 'All of secondary school or university',
     use: 'As often as you like, one ticket per entry',
     intro: 'A broader grant that sees you through a whole stage of school, not just one bill.',
     covers: [
@@ -36,7 +28,7 @@ export const PACKAGES: {
     ],
   },
   {
-    id: 'platinum', name: 'Platinum', limit: '₦1,000,000 to ₦2,500,000', award: { before: 'From ₦1,000,000 up to', figure: '₦2,500,000' }, short: 'Awards for classes and schools',
+    id: 'platinum', name: 'Platinum', limit: 'Up to ₦500,000', award: { before: 'Up to', figure: '₦500,000' }, short: 'Awards for classes and schools',
     use: 'Schools apply for each award',
     intro: 'A group scholarship. Classes and schools compete, and students win awards.',
     covers: [
@@ -47,23 +39,30 @@ export const PACKAGES: {
       'Language translation award in Igbo, Hausa, Yoruba and English',
       '“Who is Who” award for students in all levels and all subjects',
     ],
-    rules: ['The school applies, not the student.', 'Awards go from ₦1,000,000 to ₦2,500,000.'],
+    rules: ['The school applies, not the student.', 'Awards go up to ₦500,000.'],
+  },
+  {
+    id: 'star', name: 'Star', limit: 'Set case by case', award: { before: 'The amount is set', figure: 'Case by case' }, short: 'Charity support for talent in need',
+    use: 'Part of Adopt a Star',
+    intro: 'Purely charity. If you know you are a star in the making and have no means to pay, this one is for you.',
+    covers: ['Education', 'Skill acquisition', 'Personal development'],
+    rules: [
+      'You must show evidence that you lack the means to pay.',
+      'You need three referees, including a traditional ruler and a religious leader.',
+      'You must be willing to pay for the entry form, unless ACCF management approves otherwise.',
+    ],
   },
 ]
 
 /** The questions on the home page, the package that answers each one, and what its sheet of paper says. */
 export const NEEDS: { need: string; cover: Cover; pays: string; details: string[] }[] = [
   {
-    need: 'My WAEC, NECO or JAMB fee', cover: 'bronze', pays: 'For an exam fee',
+    need: 'My WAEC, NECO or JAMB fee', cover: 'silver', pays: 'For an exam fee',
     details: ['Pays your WAEC, NECO or JAMB fee', 'A one-time grant', 'One ticket can be used three times'],
   },
   {
-    need: 'One university tuition fee', cover: 'bronze', pays: 'For a tuition fee',
+    need: 'One university tuition fee', cover: 'silver', pays: 'For a tuition fee',
     details: ['Pays towards your university tuition', 'A one-time grant', 'One ticket can be used three times'],
-  },
-  {
-    need: 'A bill of more than ₦100,000', cover: 'silver', pays: 'For a larger bill',
-    details: ['For school or tuition fees', 'From ₦100,000 to ₦500,000', 'ACCF decides on each application'],
   },
   {
     need: 'All of senior secondary school', cover: 'gold', pays: 'For SSS 1 to SSS 3',
@@ -76,6 +75,10 @@ export const NEEDS: { need: string; cover: Cover; pays: string; details: string[
   {
     need: 'An award for my class or school', cover: 'platinum', pays: 'For classes and schools',
     details: ['Your school applies for the group', 'Inter-class and inter-school awards', 'Science and language competitions'],
+  },
+  {
+    need: 'I have talent but no means', cover: 'star', pays: 'Part of Adopt a Star',
+    details: ['Show that you cannot pay', 'Bring three referees, including a traditional ruler and a religious leader', 'For school, skills or personal growth'],
   },
 ]
 
@@ -100,7 +103,7 @@ export const PROGRAMMES: { id: string; name: string; text: string; points?: stri
     id: 'adopt-a-star', name: 'Adopt a Star',
     text: 'ACCF looks for children and young people with special talent, especially those living with a disability or on the street, and finds citizens and organisations who will support them.',
     points: ['Education', 'Skill acquisition', 'Personal development'],
-    link: { to: '/apply/message', label: 'Suggest a talented child' },
+    link: { to: '/scholarships/star', label: 'See the Star Package' },
   },
   {
     id: 'community', name: 'Community development',
