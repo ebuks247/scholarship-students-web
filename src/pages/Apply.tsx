@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
-import { FORMS, checkForm, findForm, type Field, type Form, type Values } from '../../shared/forms.ts'
+import { Link, Navigate, useParams, useSearchParams } from 'react-router'
+import { FORMS, PLATINUM_PARTS, activeFields, checkForm, findForm, type Field, type Form, type Values } from '../../shared/forms.ts'
 import { ApiError, api } from '../lib/api.ts'
 import { PageHead, usePage } from '../ui.tsx'
 import { NotFound } from './Info.tsx'
@@ -18,6 +18,7 @@ export function ApplyIndex() {
               {FORMS.filter((f) => f.group === group).map((f) => (
                 <li key={f.id}><Link to={`/apply/${f.id}`}>{f.title}</Link><p>{f.summary}</p></li>
               ))}
+              {group === 'Skills and exhibitions' && PLATINUM_PARTS.map((x) => <li key={x.id}><Link to={`/apply/${x.id}`}>{x.title}</Link><p>{x.summary}</p></li>)}
             </ul>
           </section>
         ))}
@@ -70,7 +71,10 @@ export function FieldInput({ field, value, error, onChange }: { field: Field; va
 }
 
 export function Apply() {
-  const form = findForm(useParams().id)
+  const { id } = useParams()
+  const part = PLATINUM_PARTS.find((x) => x.id === id)
+  if (part) return <Navigate replace to={`/apply/platinum?support=${encodeURIComponent(part.support)}`} />
+  const form = findForm(id)
   return form ? <FormPage key={form.id} form={form} /> : <NotFound />
 }
 
@@ -84,8 +88,7 @@ function FormPage({ form }: { form: Form }) {
   const [ref, setRef] = useState('')
   const summary = useRef<HTMLDivElement>(null)
 
-  const fields = form.sections.flatMap((s) => s.fields)
-  const wrong = fields.filter((f) => errors[f.name])
+  const wrong = activeFields(form, values).filter((f) => errors[f.name])
 
   function set(name: string, value: string) {
     setValues((v) => ({ ...v, [name]: value }))
@@ -133,7 +136,7 @@ function FormPage({ form }: { form: Form }) {
             </ul>
           </div>
         )}
-        {form.sections.map((s) => (
+        {form.sections.filter((s) => s.fields.some((f) => !f.when || f.when(values))).map((s) => (
           <fieldset key={s.title}>
             <legend>{s.title}</legend>
             {s.fields.filter((f) => !f.when || f.when(values)).map((f) => (
