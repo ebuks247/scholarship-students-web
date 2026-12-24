@@ -1,9 +1,10 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, MemoryRouter, Route, Routes } from 'react-router'
-import '@fontsource-variable/archivo/wdth.css'
-import '@fontsource-variable/dm-sans/wght.css'
-import '@fontsource/kalam/latin-400.css'
+// Stands in for Georgia on phones that do not have it. Browsers skip the download when Georgia is there.
+import '@fontsource/gelasio/400.css'
+import '@fontsource/gelasio/400-italic.css'
+import '@fontsource/gelasio/700.css'
 import './styles.css'
 import { isDemo } from './lib/api.ts'
 import { Layout } from './ui.tsx'

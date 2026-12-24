@@ -63,7 +63,7 @@ const NUMBERS: [keyof typeof ICONS, string, string][] = [
   ['layers', '4', 'Scholarship packages'],
   ['coin', '₦500,000', 'Largest award'],
   ['form', '11', 'Forms you can send online'],
-  ['tool', '6', 'Trades at the SME School'],
+  ['tool', '6', 'Trades at the SME school'],
 ]
 
 /** Digits that roll into place like a counter. Screen readers get the plain figure. */
@@ -105,7 +105,7 @@ function Gold() {
         <div className="feature">
           <img src={sand} alt="" />
           <div>
-            <h3 className="big-name">Gold<br />Package</h3>
+            <h3 className="big-name">Gold<br />package</h3>
             <p>All of senior secondary school, or your place at university, polytechnic or college.</p>
             <dl className="specs">
               <div><dt>Largest award</dt><dd>₦250,000</dd></div>
@@ -146,7 +146,7 @@ function Calculator() {
           <img src={coins} alt="" />
           <div aria-live="polite">
             <p className="amount">{naira(fee)}</p>
-            <p>fits the {p.name} Package, which goes {gold ? 'from ₦36,000 to ₦250,000' : 'up to ₦35,000'}.</p>
+            <p>fits the {p.name} package, which goes {gold ? 'from ₦36,000 to ₦250,000' : 'up to ₦35,000'}.</p>
             <p className="hand">{gold ? 'For university or college, that is about' : 'One entry ticket works'}</p>
             <p className="gold-text">{gold ? `${naira(Math.round(fee / levels))} for each level` : 'up to three times'}</p>
           </div>
@@ -173,7 +173,7 @@ function Slider({ id, label, value, show, onChange, ...range }: { id: string; la
 
 const TOWNS: [string, number, number, 'end' | 'start'][] = [
   ['Lagos', 326, 428, 'start'], ['Enugu', 536, 431, 'start'], ['Jos', 607, 254, 'start'], ['Bayelsa', 473, 510, 'end'],
-  ['Kano', 588, 148, 'start'], ['Maiduguri', 825, 157, 'end'], ['Yaoundé', 741, 564, 'end'],
+  ['Kano', 588, 148, 'end'], ['Maiduguri', 825, 157, 'end'], ['Yaoundé', 741, 564, 'end'],
 ]
 
 function Places() {
@@ -215,7 +215,7 @@ function Needs() {
               <img src={NEED_ART[i]} alt="" loading="lazy" />
               <h3>{n.need}</h3>
               <p>{n.details[0]}.</p>
-              <p className="which">{PACKAGES.find((p) => p.id === n.cover)!.name} Package <To /></p>
+              <p className="which">{PACKAGES.find((p) => p.id === n.cover)!.name} package <To /></p>
             </Link>
           </li>
         ))}
@@ -293,8 +293,8 @@ function Words() {
     <section className="words">
       <div className="beside both"><Zigzag /><h2>What we live by</h2><Zigzag /></div>
       <ul className="wrap">
-        <li><p>Save That Child, Save The Nation.</p><b>The ACCF motto</b></li>
-        <li><p>I care 4 U</p><b>One Day for the Needy</b></li>
+        <li><p>Save that child, save the nation.</p><b>The ACCF motto</b></li>
+        <li><p>I care 4 U</p><b>One day for the needy</b></li>
         <li><p>A trader gives a day at the market. A nurse gives a day of care.</p><b>How one day helps</b></li>
       </ul>
     </section>
@@ -309,7 +309,7 @@ function Network() {
         <div>
           <h2>One foundation behind<br />every kind of help</h2>
           <p>School fees are one part of it. ACCF also teaches trades, brings free medical care to communities and looks after children in need.</p>
-          <ul className="chips"><li>SME School</li><li>Health outreach</li><li>Adopt a Star</li><li>Family House</li></ul>
+          <ul className="chips"><li>SME school</li><li>Health outreach</li><li>Adopt a star</li><li>Family house</li></ul>
           <Link className="button white" to="/programmes">Explore the programmes <To /></Link>
         </div>
       </div>
@@ -326,9 +326,9 @@ function More() {
     <section className="more">
       <h2 className="wrap centre">There is more here<br />than scholarships</h2>
       <div className="wrap masonry">
-        <ul><Tile art={plant} to="/skills">Learn a trade at the SME School</Tile><Tile to="/apply/sme-lifetime">Get help to start a small business of your own</Tile></ul>
-        <ul><Tile to="/apply/volunteer">Give one day a month to someone in need</Tile><Tile art={star} to="/programmes#adopt-a-star">Be found by Adopt a Star</Tile></ul>
-        <ul><Tile art={cup} to="/skills#exhibitions">Show your work at an exhibition</Tile><Tile to="/programmes#health">Free medical care at health outreaches</Tile></ul>
+        <ul><Tile art={plant} to="/skills">Learn a trade at the SME school</Tile><Tile to="/apply/sme-lifetime">Get help to start a small business of your own</Tile></ul>
+        <ul><Tile to="/apply/volunteer">Give one day a month to someone in need</Tile><Tile art={star} to="/programmes#adopt-a-star">Get support for your talent</Tile></ul>
+        <ul><Tile art={cup} to="/skills#exhibitions">Enter an exhibition</Tile><Tile to="/programmes#health">Free medical care at health outreaches</Tile></ul>
       </div>
     </section>
   )

@@ -110,7 +110,7 @@ const TAKE_ME = 'Take Me To School university grant'
 
 export const FORMS: Form[] = [
   {
-    id: 'silver', title: 'Silver Package', group: 'Scholarships', nameField: 'fullName',
+    id: 'silver', title: 'Silver package', group: 'Scholarships', nameField: 'fullName',
     summary: 'For one exam fee or university tuition payment, up to ₦35,000.',
     sections: [
       aboutYou,
@@ -128,7 +128,7 @@ export const FORMS: Form[] = [
     ],
   },
   {
-    id: 'gold', title: 'Gold Package', group: 'Scholarships', nameField: 'fullName',
+    id: 'gold', title: 'Gold package', group: 'Scholarships', nameField: 'fullName',
     summary: 'For all of senior secondary school, or university, polytechnic or college of education, from ₦36,000 to ₦250,000.',
     sections: [
       aboutYou,
@@ -149,7 +149,7 @@ export const FORMS: Form[] = [
     ],
   },
   {
-    id: 'platinum', title: 'Platinum Package', group: 'Scholarships', nameField: 'orgName',
+    id: 'platinum', title: 'Platinum package', group: 'Scholarships', nameField: 'orgName',
     summary: 'For classes and schools that want to enter an award or competition, with awards up to ₦500,000.',
     sections: [
       aboutOrganisation('school'),
@@ -173,7 +173,7 @@ export const FORMS: Form[] = [
     ],
   },
   {
-    id: 'star', title: 'Star Package', group: 'Scholarships', nameField: 'fullName',
+    id: 'star', title: 'Star package', group: 'Scholarships', nameField: 'fullName',
     summary: 'A charity grant for talented people who cannot pay. You will need three referees.',
     sections: [
       aboutYou,
@@ -193,7 +193,7 @@ export const FORMS: Form[] = [
     ],
   },
   {
-    id: 'sme-school', title: 'SME School', group: 'Skills and exhibitions', nameField: 'fullName',
+    id: 'sme-school', title: 'SME school', group: 'Skills and exhibitions', nameField: 'fullName',
     summary: 'Learn a trade or business skill in one of six departments.',
     sections: [
       aboutYou,
@@ -226,7 +226,7 @@ export const FORMS: Form[] = [
     ],
   },
   {
-    id: 'sme-lifetime', title: 'Lifetime SME Package', group: 'Skills and exhibitions', nameField: 'fullName',
+    id: 'sme-lifetime', title: 'Lifetime SME package', group: 'Skills and exhibitions', nameField: 'fullName',
     summary: 'Ask ACCF to help start a small business that you will manage and own.',
     sections: [
       aboutYou,
@@ -264,7 +264,7 @@ export const FORMS: Form[] = [
       {
         title: 'Working with ACCF',
         fields: [
-          { name: 'interest', label: 'How would you like to help?', type: 'select', options: ['Sponsor scholarships', 'Adopt a Star', 'Offer health care', 'Host a programme or exhibition', 'Start a Caregivers Club', 'Something else'] },
+          { name: 'interest', label: 'How would you like to help?', type: 'select', options: ['Sponsor scholarships', 'Adopt a star', 'Offer health care', 'Host a programme or exhibition', 'Start a Caregivers Club', 'Something else'] },
           { name: 'reason', label: 'Tell us more', type: 'textarea' },
         ],
       },
