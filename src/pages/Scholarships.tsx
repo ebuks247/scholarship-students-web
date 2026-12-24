@@ -1,19 +1,24 @@
 import { Link, useParams } from 'react-router'
-import { PACKAGES } from '../content.ts'
+import { naira } from '../../shared/settings.ts'
+import { usePackages } from '../site.ts'
 import { PageHead, To, usePage } from '../ui.tsx'
 import { ART } from './Home.tsx'
 import { NotFound } from './Info.tsx'
 
+const fee = (n: number) => (n ? naira(n) : 'None')
+
 export function PackageTable() {
+  const packages = usePackages()
   return (
     <table className="packages">
-      <thead><tr><th>Package</th><th>What it is for</th><th>Award</th><th>How often</th><th><span className="sr">Apply</span></th></tr></thead>
+      <thead><tr><th>Package</th><th>What it is for</th><th>Award</th><th>Subscription fee</th><th>How often</th><th><span className="sr">Apply</span></th></tr></thead>
       <tbody>
-        {PACKAGES.map((p) => (
+        {packages.map((p) => (
           <tr key={p.id}>
             <th scope="row"><Link to={`/scholarships/${p.id}`}>{p.name}</Link></th>
             <td data-l="For">{p.short}</td>
             <td data-l="Award"><b>{p.limit}</b></td>
+            <td data-l="Fee"><b>{fee(p.fee)}</b></td>
             <td data-l="How often">{p.use}</td>
             <td><Link className="button small" to={`/apply/${p.id}`}>Apply<span className="sr"> for {p.name}</span></Link></td>
           </tr>
@@ -24,6 +29,7 @@ export function PackageTable() {
 }
 
 export function Scholarships() {
+  const packages = usePackages()
   usePage('Scholarships')
   return (
     <>
@@ -31,12 +37,13 @@ export function Scholarships() {
         <p>The Afro-Child Caregivers Scholarship Scheme, called ACCESS, has four packages. Open one to see what it covers and the rules.</p>
       </PageHead>
         <section className="wrap shelf">
-          {PACKAGES.map((p) => (
+          {packages.map((p) => (
             <Link key={p.id} to={`/scholarships/${p.id}`} className={p.id}>
               <img src={ART[p.id]} alt="" />
               <h2>{p.name} package</h2>
               <p>{p.short}</p>
               <p className="figure"><span>{p.award.before}</span>{p.award.figure}</p>
+              <p className="fee">Subscription fee <b>{fee(p.fee)}</b></p>
             </Link>
           ))}
         </section>
@@ -48,8 +55,9 @@ export function Scholarships() {
         </section>
         <section className="band tint">
           <div className="wrap prose">
-            <h2>Entry forms and tickets</h2>
-            <p>ACCF raises part of the scholarship money from the entry forms it sells, and the rest from sponsors, partners and the public. This website does not take any payment. If your package needs a paid entry ticket, ACCF will tell you after you apply.</p>
+            <h2>Fees and entry tickets</h2>
+            <p>Each package has a subscription fee, shown above. This website does not take any payment. ACCF will tell you how to pay after you apply.</p>
+            <p>ACCF raises part of the scholarship money from the entry forms it sells, and the rest from sponsors, partners and the public.</p>
           </div>
         </section>
     </>
@@ -58,7 +66,8 @@ export function Scholarships() {
 
 export function Package() {
   const { id } = useParams()
-  const p = PACKAGES.find((x) => x.id === id)
+  const packages = usePackages()
+  const p = packages.find((x) => x.id === id)
   usePage(p ? `${p.name} package` : 'Page not found')
   if (!p) return <NotFound />
   return (
@@ -66,6 +75,7 @@ export function Package() {
       <PageHead title={`${p.name} package`} art={ART[p.id]}>
         <p>{p.intro}</p>
         <p className="figure"><span>{p.award.before}</span>{p.award.figure}</p>
+        <p className="fee">Subscription fee <b>{fee(p.fee)}</b></p>
         <Link className="button blue" to={`/apply/${p.id}`}>Apply for {p.name} <To /></Link>
       </PageHead>
         <section className="band">
@@ -78,7 +88,7 @@ export function Package() {
           <div className="wrap">
             <h2>Other packages</h2>
             <ul className="others">
-              {PACKAGES.filter((x) => x !== p).map((x) => (
+              {packages.filter((x) => x !== p).map((x) => (
                 <li key={x.id}><Link to={`/scholarships/${x.id}`}><img src={ART[x.id]} alt="" /><b>{x.name}</b><span>{x.short}</span></Link></li>
               ))}
             </ul>

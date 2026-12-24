@@ -1,6 +1,6 @@
-import { StrictMode } from 'react'
+import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, MemoryRouter, Route, Routes } from 'react-router'
+import { BrowserRouter, MemoryRouter, Navigate, Route, Routes } from 'react-router'
 import '@fontsource-variable/inter/opsz.css'
 import './styles.css'
 import { isDemo } from './lib/api.ts'
@@ -12,15 +12,21 @@ import { Package, Scholarships } from './pages/Scholarships.tsx'
 import { About, GetInvolved, NotFound, Privacy, Programmes, Skills } from './pages/Info.tsx'
 import { Apply, ApplyIndex } from './pages/Apply.tsx'
 import { StatusCheck } from './pages/StatusCheck.tsx'
-import { Staff } from './pages/Staff.tsx'
+import { loadSite } from './site.ts'
+
+// Staff pages are fetched only when someone opens them.
+const Admin = lazy(() => import('./pages/admin/Admin.tsx'))
 
 // The demo is one file with no server behind it, so its addresses stay in memory.
 const Router = isDemo ? MemoryRouter : BrowserRouter
 
+await loadSite()
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Router>
       <Routes>
+        <Route path="admin/*" element={<Suspense fallback={null}><Admin /></Suspense>} />
+        <Route path="staff" element={<Navigate replace to="/admin" />} />
         <Route element={<Layout />}>
           <Route index element={<Home />} />
           <Route path="about" element={<About />} />
@@ -35,7 +41,6 @@ createRoot(document.getElementById('root')!).render(
           <Route path="apply" element={<ApplyIndex />} />
           <Route path="apply/:id" element={<Apply />} />
           <Route path="status" element={<StatusCheck />} />
-          <Route path="staff" element={<Staff />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

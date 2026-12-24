@@ -1,10 +1,12 @@
 import { Link } from 'react-router'
-import { CONTACT, SOCIAL, tel } from '../contact.ts'
+import { SOCIAL, tel } from '../contact.ts'
+import { useSite } from '../site.ts'
 import { PageHead, To, usePage } from '../ui.tsx'
 import art from '../assets/contact.webp'
 
 export function Contact() {
   usePage('Contact us')
+  const { contact } = useSite()
   return (
     <div className="contact-page">
       <PageHead title="Contact us" art={art}>
@@ -15,22 +17,22 @@ export function Contact() {
         <div className="wrap contacts">
           <div>
             <h2>Call us</h2>
-            {CONTACT.phones.map((p) => <a key={p} href={tel(p)}>{p}</a>)}
+            {contact.phones.map((p) => <a key={p} href={tel(p)}>{p}</a>)}
           </div>
           <div>
             <h2>Email us</h2>
-            <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
+            <a href={`mailto:${contact.email}`}>{contact.email}</a>
           </div>
-          {CONTACT.address && <div><h2>Visit our office</h2><p>{CONTACT.address}</p></div>}
+          {contact.address && <div><h2>Visit our office</h2><p className="address">{contact.address}</p></div>}
         </div>
       </section>
       <section className="band tint">
         <div className="wrap split">
-          <div><h2>Follow ACCF</h2><p>We are {CONTACT.handle} on social media.</p></div>
+          <div><h2>Follow ACCF</h2>{contact.handle && <p>We are {contact.handle} on social media.</p>}</div>
           <ul className="social">
             {SOCIAL.map((s) => {
-              const tile = <><svg viewBox="0 0 24 24" aria-hidden="true"><path fillRule="evenodd" d={s.icon} /></svg><span><b>{s.name}</b>{CONTACT.handle}</span></>
-              return <li key={s.name}>{s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer">{tile}</a> : <div>{tile}</div>}</li>
+              const tile = <><svg viewBox="0 0 24 24" aria-hidden="true"><path fillRule="evenodd" d={s.icon} /></svg><span><b>{s.name}</b>{contact.handle}</span></>
+              return <li key={s.name}>{contact[s.key] ? <a href={contact[s.key]} target="_blank" rel="noopener noreferrer">{tile}</a> : <div>{tile}</div>}</li>
             })}
           </ul>
         </div>

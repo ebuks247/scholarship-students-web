@@ -2,12 +2,15 @@ import { useId, useState } from 'react'
 import { Link } from 'react-router'
 import { MotionButton, PageHead, To, usePage } from '../ui.tsx'
 import { Scene } from '../Scene.tsx'
-import { Slider, naira } from './Home.tsx'
+import { naira } from '../../shared/settings.ts'
+import { useSite } from '../site.ts'
+import { Slider } from './Home.tsx'
 import exam from '../assets/exam.webp'
 import lesson from '../assets/lesson.webp'
 import uni from '../assets/uni.webp'
 
 export function EduLoan() {
+  const { terms } = useSite().loan
   usePage('Edu-Loan')
   return (
     <>
@@ -38,7 +41,7 @@ export function EduLoan() {
             <li><h3>Agree the terms</h3><p>Read the amount, any charges and the payment dates before you sign.</p></li>
             <li><h3>Pay small small</h3><p>Pay a little at a time until the loan is finished.</p></li>
           </ol>
-          <p className="notice"><b>Loan terms are not ready yet.</b> ACCF has still to set how much it lends, any charges and how long you have to pay. You can send a request now, and it does not commit you to anything.</p>
+          {terms ? <p className="notice"><b>Loan terms.</b> {terms}</p> : <p className="notice"><b>Loan terms are not ready yet.</b> ACCF has still to set how much it lends, any charges and how long you have to pay. You can send a request now, and it does not commit you to anything.</p>}
         </div>
       </section>
       <section className="band tint">
@@ -53,8 +56,9 @@ export function EduLoan() {
 
 const TIMES = [['Every day', 'days', 10, 180, 60], ['Every week', 'weeks', 4, 52, 20], ['Every month', 'months', 2, 24, 6]] as const
 
-/** Splits an amount into equal payments. It leaves out charges, because ACCF has not set any. */
+/** Splits an amount into equal payments. It leaves out charges. */
 function SmallSmall() {
+  const { terms } = useSite().loan
   const [amount, setAmount] = useState(100000)
   const [i, setI] = useState(1)
   const [count, setCount] = useState<number>(TIMES[1][4])
@@ -82,7 +86,7 @@ function SmallSmall() {
           </div>
           <p className="pair"><Link className="button white" to={`/apply/edu-loan?amount=${amount}&often=${often.replace(' ', '+')}&instalment=${Math.ceil(amount / count)}`}>Ask for this loan <To /></Link></p>
         </div>
-        <p className="fine">An example, not an offer. It leaves out any charges, because ACCF has not set its loan terms yet.</p>
+        <p className="fine">An example, not an offer. It leaves out any charges{terms ? '. Read the loan terms below.' : ', because ACCF has not set its loan terms yet.'}</p>
       </div>
     </section>
   )
