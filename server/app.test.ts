@@ -19,13 +19,13 @@ after(() => server.close())
 const call = (path: string, method = 'GET', body?: unknown, cookie = '') =>
   fetch(base + path, { method, headers: { 'Content-Type': 'application/json', cookie }, body: body ? JSON.stringify(body) : undefined })
 
-const bronze: Values = {
+const silver: Values = {
   fullName: 'Ada Test', dob: '2000-05-01', phone: '0803 123 4567', state: 'Enugu', town: 'Nsukka',
   grant: 'WAEC fee', school: 'Test School', level: 'SSS 3', amount: '20000', reason: 'Fees', consent: 'yes',
 }
 
 test('an application can be sent, checked by its owner, and updated by staff', async () => {
-  const sent = await call('/applications', 'POST', { form: 'bronze', values: { ...bronze, extra: 'ignored' } })
+  const sent = await call('/applications', 'POST', { form: 'silver', values: { ...silver, extra: 'ignored' } })
   assert.equal(sent.status, 201)
   const { ref } = await sent.json()
 
@@ -56,7 +56,7 @@ test('staff data is closed without a session', async () => {
 
 test('bad submissions are refused', async () => {
   assert.equal((await call('/applications', 'POST', { form: 'nope', values: {} })).status, 400)
-  const res = await call('/applications', 'POST', { form: 'bronze', values: { ...bronze, amount: '100001', grant: 'Car' } })
+  const res = await call('/applications', 'POST', { form: 'silver', values: { ...silver, amount: '35001', grant: 'Car' } })
   assert.equal(res.status, 422)
   assert.deepEqual(Object.keys((await res.json()).errors).sort(), ['amount', 'grant'])
 })
@@ -69,17 +69,14 @@ test('sign-in is limited after repeated tries', async () => {
 
 test('applicants under 18 must give a guardian', () => {
   const dob = `${new Date().getFullYear() - 10}-01-01`
-  const { errors } = checkForm(findForm('bronze')!, { ...bronze, dob })
+  const { errors } = checkForm(findForm('silver')!, { ...silver, dob })
   assert.deepEqual(Object.keys(errors).sort(), ['guardianConsent', 'guardianName', 'guardianPhone'])
 })
 
-test('package limits are the ones ACCF set', () => {
+test('package limits follow the ACCF document', () => {
   const amount = (id: string) => findForm(id)!.sections.flatMap((s) => s.fields).find((f) => f.name === 'amount')!
-  const limits = (id: string) => [amount(id).min, amount(id).max]
-  assert.deepEqual(limits('bronze'), [10000, 100000])
-  assert.deepEqual(limits('silver'), [100000, 500000])
-  assert.deepEqual(limits('gold'), [500000, 1000000])
-  assert.equal(findForm('star'), undefined)
+  assert.equal(amount('silver').max, 35000)
+  assert.deepEqual([amount('gold').min, amount('gold').max], [36000, 250000])
 })
 
 test('every form has a name field, a phone and unique field names', () => {

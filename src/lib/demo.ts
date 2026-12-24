@@ -12,8 +12,8 @@ const sample = (ref: string, form: string, name: string, days: number, status: A
 })
 
 let memory: Application[] = [
-  sample('ACCF-SAMP-LE22', 'bronze', 'Sample Student One', 1, 'Received', { grant: 'WAEC fee', level: 'SSS 3', amount: '27000' }),
-  sample('ACCF-SAMP-LE33', 'gold', 'Sample Student Two', 3, 'In review', { grant: 'Take Me To School university grant', course: 'Nursing', amount: '600000' }),
+  sample('ACCF-SAMP-LE22', 'silver', 'Sample Student One', 1, 'Received', { grant: 'WAEC fee', level: 'SSS 3', amount: '27000' }),
+  sample('ACCF-SAMP-LE33', 'gold', 'Sample Student Two', 3, 'In review', { grant: 'Take Me To School university grant', course: 'Nursing', amount: '180000' }),
   sample('ACCF-SAMP-LE44', 'volunteer', 'Sample Volunteer', 6, 'Approved', { profession: 'Nurse' }),
 ]
 try {

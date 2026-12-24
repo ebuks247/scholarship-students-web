@@ -16,7 +16,7 @@
 .silver { --from: #eaf1fd; --to: #cddffa; --accent: #1a4fae; }
 .gold { --from: #f2e9fd; --to: #dcc5fb; --accent: #5e19b3; }
 .platinum { --from: #eff8e5; --to: #dbf5bf; --accent: #3c6b12; }
-.bronze { --from: #fef1e8; --to: #f5d6bf; --accent: #97430a; }
+.star { --from: #fef1e8; --to: #f5d6bf; --accent: #97430a; }
 
 * { box-sizing: border-box; min-width: 0; }
 html { scroll-padding-top: 96px; -webkit-text-size-adjust: 100%; }
@@ -371,7 +371,7 @@ dt { color: var(--soft); }
   .mock-front { width: 84%; right: 5%; padding: 24px; gap: 16px; }
   .trophy img { width: 100%; margin: 0; }
   .tall { min-height: 0; padding-bottom: 58%; }
-  .tall.silver { padding-bottom: 210px; }
+  .tall.star { padding-bottom: 210px; }
   .notes { width: 94%; bottom: 76px; }
   .notes small { display: none; }
   .notes i { width: 56px; height: 56px; }
@@ -422,7 +422,3 @@ dt { color: var(--soft); }
   .row { grid-template-columns: minmax(0, 1fr) auto; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
-
-@media (max-width: 360px) {
-  .button { white-space: normal; }
-}
