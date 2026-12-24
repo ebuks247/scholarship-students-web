@@ -54,6 +54,17 @@ test('staff data is closed without a session', async () => {
   assert.equal((await call('/staff/login', 'POST', { password: 'wrong' })).status, 401)
 })
 
+test('an Edu-Loan is asked for by an adult, and names the child when it is for one', () => {
+  const form = findForm('edu-loan')!
+  const values: Values = {
+    fullName: 'Ada Test', dob: '1990-05-01', phone: '0803 123 4567', state: 'Enugu', town: 'Nsukka', category: 'Exam fees',
+    borrower: 'Myself', amount: '20000', reason: 'WAEC', often: 'Every week', instalment: '1000', income: 'Trade', consent: 'yes',
+  }
+  assert.deepEqual(checkForm(form, values).errors, {})
+  assert.ok(checkForm(form, { ...values, dob: `${new Date().getFullYear() - 10}-01-01` }).errors.dob)
+  assert.ok(checkForm(form, { ...values, borrower: 'My child or ward' }).errors.beneficiary)
+})
+
 test('bad submissions are refused', async () => {
   assert.equal((await call('/applications', 'POST', { form: 'nope', values: {} })).status, 400)
   const res = await call('/applications', 'POST', { form: 'bronze', values: { ...bronze, amount: '100001', grant: 'Car' } })

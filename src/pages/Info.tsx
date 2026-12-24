@@ -1,7 +1,8 @@
 import { Link } from 'react-router'
-import { AIMS, OFFICES, POSE, PROGRAMMES } from '../content.ts'
+import { AIMS, OFFICES, POSE, PROGRAMMES, TRADE_SCENES } from '../content.ts'
 import { EXHIBITIONS, FORMS, SME_DEPARTMENTS } from '../../shared/forms.ts'
-import { PageHead, usePage } from '../ui.tsx'
+import { Scene } from '../Scene.tsx'
+import { MotionButton, PageHead, usePage } from '../ui.tsx'
 import lesson from '../assets/lesson.webp'
 
 export function Programmes() {
@@ -10,12 +11,14 @@ export function Programmes() {
     <>
       <PageHead title="Programmes">
         <p>ACCF works on health, education and personal development, for people who are too often left out.</p>
+        <MotionButton />
       </PageHead>
-      <div className="wrap rows">
+      <div className="wrap rows pictured">
         {PROGRAMMES.map((p) => (
           <section key={p.id} id={p.id}>
-            <h2>{p.name}</h2>
+            <Scene name={p.id} alt={p.alt} />
             <div>
+              <h2>{p.name}</h2>
               <p>{p.text}</p>
               {p.points && <ul className="ticks">{p.points.map((x) => <li key={x}>{x}</li>)}</ul>}
               {p.id === 'adopt-a-star' && (
@@ -36,23 +39,25 @@ export function Skills() {
     <>
       <PageHead title="Skills and exhibitions">
         <p>ACCF’s small and medium enterprise (SME) centres are planned for each zonal office, to teach skills and help young people start businesses.</p>
+        <MotionButton />
       </PageHead>
       <section className="band">
-        <div className="wrap split">
-          <div><h2>SME school</h2><p>Part of the <Link to="/scholarships/platinum">Platinum package</Link>.</p><Link className="button" to="/apply/sme-school">Apply to the SME school</Link></div>
-          <ul className="departments">{SME_DEPARTMENTS.map((d) => <li key={d}>{d}</li>)}</ul>
+        <div className="wrap">
+          <div className="trades-head"><h2>SME school</h2><p>Six trades. Part of the <Link to="/scholarships/platinum">Platinum package</Link>.</p><Link className="button" to="/apply/sme-school">Apply to the SME school</Link></div>
+          <ul className="trades">{SME_DEPARTMENTS.map((d, i) => <li key={d}><Scene name={TRADE_SCENES[i].scene} alt={TRADE_SCENES[i].alt} /><h3>{d}</h3></li>)}</ul>
         </div>
       </section>
       <section className="band tint" id="exhibitions">
         <div className="wrap split">
-          <div><h2>Exhibitions</h2><p>Bring an invention, a harvest, a craft or a performance.</p><Link className="button" to="/apply/exhibition">Enter an exhibition</Link></div>
+          <div><h2>Exhibitions</h2><p>Bring an invention, a harvest, a craft or a performance.</p><Link className="button" to="/apply/exhibition">Enter an exhibition</Link><Scene name="exhibition" alt="Two pupils show a small wind turbine that lights a bulb at an exhibition stand." /></div>
           <dl className="exhibitions">{EXHIBITIONS.map((e) => <div key={e.code}><dt>{e.code}</dt><dd>{e.name}</dd></div>)}</dl>
         </div>
       </section>
       <section className="band">
-        <div className="wrap split">
-          <h2>Lifetime SME package</h2>
+        <div className="wrap split half">
+          <Scene name="business" alt="A shop owner waves in front of a small shop with full shelves and an open sign." />
           <div className="prose">
+            <h2>Lifetime SME package</h2>
             <p>ACCF helps you start a small business. Once the starting capital has been raised, you manage it and own it completely.</p>
             <p>Part of the <Link to="/scholarships/platinum">Platinum package</Link>, from ₦1,000,000 to ₦2,500,000.</p>
             <Link className="button" to="/apply/sme-lifetime">Apply for the Lifetime package</Link>

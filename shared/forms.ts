@@ -11,6 +11,8 @@ export type Field = {
   options?: string[]
   min?: number
   max?: number
+  /** For a date of birth: the person must be 18 or older. */
+  adult?: boolean
   /** The field is asked, and checked, only when this is true. */
   when?: (v: Values) => boolean
 }
@@ -20,7 +22,7 @@ export type Section = { title: string; intro?: string; fields: Field[] }
 export type Form = {
   id: string
   title: string
-  group: 'Scholarships' | 'Skills and exhibitions' | 'Join and help'
+  group: 'Scholarships' | 'Edu-Loan' | 'Skills and exhibitions' | 'Join and help'
   summary: string
   /** The field that names the applicant in the staff list. */
   nameField: string
@@ -115,6 +117,11 @@ export const PLATINUM_PARTS = [
   { id: 'sme-school', title: 'SME school', summary: 'Learn a trade or business skill in one of six departments. Part of the Platinum package.', support: PLATINUM.training },
   { id: 'sme-lifetime', title: 'Lifetime SME package', summary: 'Ask ACCF to help start a small business that you will manage and own. Part of the Platinum package.', support: PLATINUM.business },
 ]
+
+/** Everyone the Edu-Loan is open to. */
+export const LOAN_FOR = ['Exam fees', 'Secondary school', 'University, polytechnic or college', 'Learning a skill', 'A small business', 'A school']
+const MYSELF = 'Myself'
+const loanForOther = (v: Values) => v.borrower !== undefined && v.borrower !== '' && v.borrower !== MYSELF
 
 const TAKE_ME = 'Take Me To School university grant'
 
@@ -236,6 +243,40 @@ export const FORMS: Form[] = [
     ],
   },
   {
+    id: 'edu-loan', title: 'Edu-Loan request', group: 'Edu-Loan', nameField: 'fullName',
+    summary: 'Ask to borrow for school, training or a small business, and pay it back small small.',
+    sections: [
+      {
+        title: 'About you',
+        intro: 'This is a request, not a loan agreement. You owe nothing by sending it.',
+        fields: [
+          { name: 'fullName', label: 'Full name', type: 'text' },
+          { name: 'dob', label: 'Date of birth', type: 'date', adult: true, hint: 'You must be 18 or older. A parent or guardian can ask for a child.' },
+          ...contact,
+        ],
+      },
+      {
+        title: 'What the loan is for',
+        fields: [
+          { name: 'category', label: 'What do you need the loan for?', type: 'select', options: LOAN_FOR },
+          { name: 'borrower', label: 'Who is it for?', type: 'select', options: [MYSELF, 'My child or ward', 'My school or group'] },
+          { name: 'beneficiary', label: 'Name of the child, school or group', type: 'text', when: loanForOther },
+          { name: 'amount', label: 'Amount you want to borrow in naira', type: 'number', min: 1000 },
+          { name: 'reason', label: 'What will the money pay for?', type: 'textarea' },
+        ],
+      },
+      {
+        title: 'Paying it back',
+        fields: [
+          { name: 'often', label: 'How often would you like to pay?', type: 'select', options: ['Every day', 'Every week', 'Every month'] },
+          { name: 'instalment', label: 'How much can you pay each time, in naira?', type: 'number', min: 1 },
+          { name: 'income', label: 'Where will the money to pay it back come from?', type: 'textarea', hint: 'For example a salary, a trade or a business.' },
+        ],
+      },
+      agreeWhen(() => false),
+    ],
+  },
+  {
     id: 'exhibition', title: 'Exhibition entry', group: 'Skills and exhibitions', nameField: 'fullName',
     summary: 'Show your technology, farming, art or talent at an ACCF exhibition.',
     sections: [
@@ -344,6 +385,7 @@ function problem(f: Field, value: string): string | undefined {
   if (f.type === 'date') {
     const real = /^\d{4}-\d\d-\d\d$/.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().startsWith(value)
     if (!real || ageOn(value) < 0 || ageOn(value) > 120) return 'Enter a real date of birth.'
+    if (f.adult && ageOn(value) < 18) return 'Only someone aged 18 or older can ask for a loan. Your parent or guardian can send this form for you.'
   }
   if (f.type === 'number') {
     if (!/^\d{1,12}$/.test(value)) return 'Enter a whole number, using digits only.'

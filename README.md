@@ -21,6 +21,7 @@ While changing the code, run `npm run dev:server` in one terminal and `npm run d
 ## Where things are
 
 - `src/content.ts`: package amounts, rules, programmes and other wording
+- `src/pages/EduLoan.tsx`: the Edu-Loan page. ACCF has not set its loan terms yet, and the page says so
 - `src/contact.ts`: phone numbers, email, social links and office address. An empty address is not shown
 - `shared/forms.ts`: every form, its questions and its limits
 - `src/assets/`: the pictures. They are 3D pictures made for this site, so nobody else owns them. Put real ACCF photos in their place under the same file names. The map outline of Nigeria in `src/map.ts` comes from Natural Earth, which is in the public domain.
