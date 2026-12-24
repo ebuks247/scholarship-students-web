@@ -64,8 +64,9 @@ export function Needs() {
     let frame = 0
     const update = () => {
       frame = 0
+      if (!pin.current) return
       if (pinned) {
-        const box = pin.current!.getBoundingClientRect()
+        const box = pin.current.getBoundingClientRect()
         const pos = rest(clamp(-box.top / ((box.height - innerHeight) / LAST), LAST))
         row.scrollLeft = pos * gap()
         draw(pos)
