@@ -125,7 +125,7 @@ function Header() {
   }, [open])
   return (
     <header className={open ? 'site-head open' : 'site-head'}>
-      <Link to="/" className="brand" aria-label="ACCF, Afro-Child Caregivers Foundation, home"><Crest /><Wordmark />{isDemo && <small>Preview</small>}</Link>
+      <Link to="/" className="brand" aria-label="ACCF, Afro-Child Caregivers Foundation, home"><Crest /><Wordmark /></Link>
       <nav aria-label="Main" id="menu">
         {NAV.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'}>{label}</NavLink>)}
         <NavLink className="in-menu" to="/status">Check application</NavLink>
