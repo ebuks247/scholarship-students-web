@@ -61,12 +61,11 @@ a:hover > .to, a:hover .which .to { transform: translateX(4px); }
 .beside { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 56px; align-items: center; }
 .beside.both { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
 
-.site-head { position: fixed; inset: 20px 20px auto; z-index: 20; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0 28px; min-height: 66px; padding: 7px 8px 7px 22px; border-radius: 34px; background: #fff; box-shadow: 0 8px 30px -12px rgb(15 14 37 / .3); }
-.brand { display: flex; align-items: center; gap: 8px; text-decoration: none; justify-self: start; }
-.brand b { font-size: 1.6rem; font-weight: 600; letter-spacing: -.03em; line-height: 1; }
-.site-head .brand { position: relative; }
-.brand small { position: absolute; left: 39px; bottom: -13px; color: var(--soft); font-size: .72rem; }
-.crest { width: 30px; height: 30px; flex: none; }
+.site-head { position: fixed; inset: 20px 20px auto; z-index: 20; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0 28px; min-height: 72px; padding: 7px 10px 7px 20px; border-radius: 36px; background: #fff; box-shadow: 0 8px 30px -12px rgb(15 14 37 / .3); }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; justify-self: start; }
+.wordmark { width: 78px; height: auto; flex: none; overflow: visible; }
+.brand small { color: var(--soft); font-size: .72rem; line-height: 1; writing-mode: vertical-rl; rotate: 180deg; }
+.crest { width: 42px; height: 42px; flex: none; }
 .site-head .crest { color: var(--blue); }
 .site-head nav { display: flex; justify-content: center; gap: 0 clamp(16px, 2.3vw, 40px); }
 .site-head nav a { display: flex; align-items: center; min-height: 44px; font-size: 1rem; font-weight: 500; white-space: nowrap; text-decoration: none; }
@@ -565,6 +564,8 @@ dt { color: var(--soft); }
 }
 @media (max-width: 560px) {
   .site-head { inset: 12px 12px auto; padding-left: 16px; }
+  .site-head .brand { gap: 8px; }
+  .site-head .crest { width: 36px; height: 36px; }
   .head-actions .button { min-height: 46px; padding-inline: 18px; }
   .scroll-hint { display: none; }
   .numbers { padding-block: 64px 100px; }
@@ -585,4 +586,12 @@ dt { color: var(--soft); }
 @media (max-width: 360px) {
   .button { white-space: normal; }
   .numbers dd, .specs dd { font-size: 1.3rem; }
+}
+@media (max-width: 370px) {
+  .site-head { padding-left: 14px; column-gap: 10px; }
+  .site-head .brand small { display: none; }
+  .site-head .crest { width: 32px; height: 32px; }
+  .site-head .wordmark { width: 74px; }
+  .head-actions { gap: 6px; }
+  .head-actions .button { padding-inline: 13px; }
 }
