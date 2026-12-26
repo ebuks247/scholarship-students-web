@@ -64,6 +64,8 @@ a:hover > .to, a:hover .which .to { transform: translateX(4px); }
 .site-head { position: fixed; inset: 20px 20px auto; z-index: 20; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0 28px; min-height: 66px; padding: 7px 8px 7px 22px; border-radius: 34px; background: #fff; box-shadow: 0 8px 30px -12px rgb(15 14 37 / .3); }
 .brand { display: flex; align-items: center; gap: 8px; text-decoration: none; justify-self: start; }
 .brand b { font-size: 1.6rem; font-weight: 600; letter-spacing: -.03em; line-height: 1; }
+.site-head .brand { position: relative; }
+.brand small { position: absolute; left: 39px; bottom: -13px; color: var(--soft); font-size: .72rem; }
 .crest { width: 30px; height: 30px; flex: none; }
 .site-head .crest { color: var(--blue); }
 .site-head nav { display: flex; justify-content: center; gap: 0 clamp(16px, 2.3vw, 40px); }
@@ -187,7 +189,6 @@ a:hover > .to, a:hover .which .to { transform: translateX(4px); }
 .offer .fee { display: flex; justify-content: space-between; gap: 12px; padding: 4px 2px; }
 .shelf a .fee { margin-top: 14px; padding-top: 14px; border-top: 1px solid #dcdad2; color: var(--ink); }
 .site-notice { padding: 104px 24px 16px; background: #ffcf5c; color: var(--navy); font-weight: 600; text-align: center; text-wrap: balance; }
-.site-notice + .site-notice { padding-top: 0; }
 .exhibition-columns .when { margin-top: 8px; font-weight: 600; }
 .address { white-space: pre-line; }
 .green-note { margin-block: 20px 14px; padding: 13px 18px; border-radius: 12px; background: #e5f6ec; color: #0a5c3a; font-weight: 600; text-align: center; }
