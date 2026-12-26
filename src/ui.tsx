@@ -158,6 +158,7 @@ export function Layout() {
     <>
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus() }}>Skip to content</a>
       <Header />
+      {isDemo && <p className="site-notice">This is a preview of the website. Forms sent here do not reach ACCF.</p>}
       {notice.text && <p className="site-notice">{notice.text}</p>}
       <main id="main" tabIndex={-1}><Outlet /></main>
       <footer className="site-foot">

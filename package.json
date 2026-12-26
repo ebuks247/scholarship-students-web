@@ -11,6 +11,7 @@
     "dev:server": "node --watch --env-file-if-exists=.env server/index.ts",
     "build": "tsc --noEmit && vite build",
     "build:demo": "vite build --mode demo",
+    "build:preview": "vite build --mode preview",
     "start": "node --env-file-if-exists=.env server/index.ts",
     "test": "node --test \"server/*.test.ts\"",
     "typecheck": "tsc --noEmit"
