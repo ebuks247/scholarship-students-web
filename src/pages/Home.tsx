@@ -21,6 +21,10 @@ import floatPencil from '../assets/f-pencil.webp'
 import floatStar from '../assets/f-star.webp'
 import hero from '../assets/hero.webp'
 import heroSmall from '../assets/hero-m.webp'
+import iconCoin from '../assets/icons/coin.webp'
+import iconForm from '../assets/icons/form.webp'
+import iconLayers from '../assets/icons/layers.webp'
+import iconTool from '../assets/icons/tool.webp'
 import lesson from '../assets/lesson.webp'
 import net from '../assets/net.webp'
 import plant from '../assets/plant.webp'
@@ -71,12 +75,7 @@ export function Home() {
   )
 }
 
-const ICONS = {
-  layers: 'M12 3 2.5 8 12 13l9.5-5L12 3ZM3 12.5l9 4.700 9-4.700M3 17l9 4.700L21 17',
-  coin: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM9 16V8l6 8V8M7 11h10M7 13.5h10',
-  form: 'M6 2.5h8l5 5v14H6v-19ZM14 2.5v5h5M9 12h7M9 16h7',
-  tool: 'M14 6.5a4.5 4.5 0 0 1 6-4l-3 3 1.5 1.5 3-3a4.5 4.5 0 0 1-6 5.5L7 18.200a2 2 0 1 1-2.800-2.800L14 6.5Z',
-}
+const ICONS = { layers: iconLayers, coin: iconCoin, form: iconForm, tool: iconTool }
 
 /** Digits that roll into place like a counter. Screen readers get the plain figure. */
 function Rolling({ value, on }: { value: string; on: boolean }) {
@@ -112,9 +111,9 @@ function Numbers() {
   return (
     <section className="numbers" aria-label="ACCF scholarships in numbers">
       <dl className="wrap" ref={ref}>
-        {numbers.map(([icon, value, label]) => (
+        {numbers.map(([icon, value, label], n) => (
           <div key={label}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[icon]} /></svg>
+            <span className="icon-3d" style={{ '--icon': `url("${ICONS[icon]}")`, '--n': n } as CSSProperties}><img src={ICONS[icon]} alt="" width="96" height="96" /></span>
             <dt>{label}</dt>
             <dd><Rolling value={value} on={seen} /></dd>
           </div>
@@ -240,9 +239,12 @@ export function Slider({ id, label, value, show, onChange, ...range }: { id: str
   )
 }
 
-const TOWNS: [string, number, number, 'end' | 'start'][] = [
-  ['Lagos', 326, 428, 'start'], ['Enugu', 536, 431, 'start'], ['Jos', 607, 254, 'start'], ['Bayelsa', 473, 510, 'end'],
-  ['Kano', 588, 148, 'end'], ['Maiduguri', 825, 157, 'end'], ['Yaoundé', 741, 564, 'end'],
+/** The main office, where every line on the map starts. */
+const HUB = { name: 'Lagos', x: 326, y: 428 }
+/** Name, place, the side its name goes on, and how far its line bends, so that no line runs through another town. Nearest first. */
+const TOWNS: [string, number, number, 'end' | 'start', number][] = [
+  ['Bayelsa', 473, 510, 'end', 0.16], ['Enugu', 536, 431, 'start', 0.1], ['Abuja', 536, 298, 'end', 0.04], ['Jos', 607, 254, 'start', -0.12],
+  ['Kano', 588, 148, 'end', 0.16], ['Yaoundé', 741, 564, 'end', 0.03], ['Maiduguri', 825, 157, 'end', -0.14],
 ]
 
 function Places() {
@@ -252,15 +254,15 @@ function Places() {
       <div className="wrap">
         <div className="beside"><h2>Offices planned<br />across Nigeria</h2><Zigzag /></div>
         <figure className={seen ? 'map seen' : 'map'} ref={map}>
-          <svg viewBox="150 20 900 600" role="img" aria-label={`Map of Nigeria. Headquarters in Abuja. Zonal offices planned in ${OFFICES.join(', ')}, and an office in Yaoundé, Cameroon.`}>
+          <svg viewBox="150 20 900 600" role="img" aria-label={`Map of Nigeria. Main office in Lagos. Zonal offices planned in ${OFFICES.join(', ')}, and an office in Yaoundé, Cameroon.`}>
             <path className="far" d={NEIGHBOURS} /><path className="near" d={CAMEROON} /><path className="home" d={NIGERIA} />
-            {TOWNS.map(([, x, y]) => <path key={x} className="line" d={`M536 298Q${(536 + x) / 2 + (y - 298) * 0.16} ${(298 + y) / 2 - (x - 536) * 0.16} ${x} ${y}`} />)}
-            {TOWNS.map(([name, x, y, side], n) => <g key={name} className="town" style={{ transitionDelay: `${n * 130}ms`, transformOrigin: `${x}px ${y}px` }}><circle cx={x} cy={y} r="7" /><text x={x + (side === 'end' ? -20 : 20)} y={y + 6} textAnchor={side}>{name}</text></g>)}
-            <g className="town hq"><circle className="halo" cx="536" cy="298" r="26" /><circle cx="536" cy="298" r="12" /><text x="516" y="272" textAnchor="end">Abuja</text></g>
+            {TOWNS.map(([name, x, y, , bend]) => <path key={name} className={name === 'Yaoundé' ? 'line abroad' : 'line'} d={`M${HUB.x} ${HUB.y}Q${(HUB.x + x) / 2 + (y - HUB.y) * bend} ${(HUB.y + y) / 2 - (x - HUB.x) * bend} ${x} ${y}`} />)}
+            {TOWNS.map(([name, x, y, side], n) => <g key={name} className={name === 'Yaoundé' ? 'town abroad' : 'town'} style={{ transitionDelay: `${n * 130}ms`, transformOrigin: `${x}px ${y}px` }}><circle cx={x} cy={y} r="7" /><text x={x + (side === 'end' ? -20 : 20)} y={y + 6} textAnchor={side}>{name}</text></g>)}
+            <g className="town hq"><circle className="halo" cx={HUB.x} cy={HUB.y} r="26" /><circle cx={HUB.x} cy={HUB.y} r="12" /><text x={HUB.x + 6} y={HUB.y + 50} textAnchor="middle">{HUB.name}</text></g>
           </svg>
         </figure>
         <dl className="tally">
-          <div><dt>Headquarters in Abuja</dt><dd>1</dd></div>
+          <div><dt>Main office in Lagos</dt><dd>1</dd></div>
           <div><dt>Zonal offices planned</dt><dd>{OFFICES.length}</dd></div>
           <div><dt>Office planned in Yaoundé, Cameroon</dt><dd>1</dd></div>
         </dl>

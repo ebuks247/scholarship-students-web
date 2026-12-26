@@ -156,7 +156,7 @@ export function About() {
         <div className="wrap split">
           <h2>Where we will be</h2>
           <div className="prose">
-            <p>The headquarters is in Abuja. Zonal offices are planned in {OFFICES.slice(0, -1).join(', ')} and {OFFICES.at(-1)}, with an office in Yaoundé, Cameroon.</p>
+            <p>The main office is in Lagos. Zonal offices are planned in {OFFICES.slice(0, -1).join(', ')} and {OFFICES.at(-1)}, with an office in Yaoundé, Cameroon.</p>
             <p>ACCF aims to work with government, exam bodies, schools, traditional rulers, religious organisations, the media and other charities.</p>
             <Link className="button" to="/contact">Contact us</Link>
           </div>

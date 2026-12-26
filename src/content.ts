@@ -93,7 +93,7 @@ export const POSE = [
   ['Empowerment', 'of the people'],
 ]
 
-export const OFFICES = ['Lagos', 'Enugu', 'Jos', 'Bayelsa', 'Kano', 'Maiduguri']
+export const OFFICES = ['Abuja', 'Enugu', 'Jos', 'Bayelsa', 'Kano', 'Maiduguri']
 
 /**
  * What each exhibition is, in plain English and in Nigerian Pidgin, keyed by its code in EXHIBITIONS.
