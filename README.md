@@ -22,7 +22,9 @@ While changing the code, run `npm run dev:server` in one terminal and `npm run d
 
 - **Entries:** scholarship applications, Edu-Loan requests, exhibition entries, members, volunteers and messages. Staff set a status, write to the person, keep a private note and record whether the subscription fee has been paid.
 - **Website:** package amounts, fees and wording, exhibition dates, Edu-Loan terms, contact details, an announcement, and which forms are open.
-- **Team:** an account for each person, and a record of who changed what. "Staff" accounts see only entries. "Admin" accounts can do everything.
+- **Team:** an account for each person, roles that decide what each person can see and do, and a record of who changed what.
+
+A role gives each area its own level: nothing, see only, see and answer (or change), and for entries also delete. The console starts with roles for scholarships, Edu-Loans, exhibitions, messages, the website, and all entries. The owner and admins can change them, add more, and give each account one. Only they can manage roles and accounts. The server checks the role on every request, so a change works at once.
 
 The site takes no payments. Fees are marked as paid by hand.
 
@@ -32,6 +34,7 @@ The site takes no payments. Fees are marked as paid by hand.
 - `src/pages/admin/`: the console
 - `src/content.ts`: programmes, exhibitions and other wording
 - `src/pages/EduLoan.tsx`: the Edu-Loan page. It says the loan terms are not ready until someone writes them in the console
+- `shared/access.ts`: the areas, levels and first roles of the console
 - `shared/forms.ts`: every form, its questions and its limits
 - `src/assets/`: the pictures. They are 3D pictures made for this site, so nobody else owns them. Put real ACCF photos in their place under the same file names. The map outline of Nigeria in `src/map.ts` comes from Natural Earth, which is in the public domain.
 - `server/`: receives forms, stores them in one SQLite file, and runs staff sign-in
@@ -39,7 +42,7 @@ The site takes no payments. Fees are marked as paid by hand.
 
 ## The preview people can open
 
-`npm run build:preview` makes the copy at https://ebuks247.github.io/scholarship-students-web/. GitHub rebuilds it each time `main` changes. It has no server: the menu, the forms and the foot of each page say it is a preview, forms reach nobody, and the console shows only samples. It needs GitHub Pages turned on, with "GitHub Actions" as the source. On a free GitHub account that works only while the repository is public.
+`npm run build:preview` makes the copy at https://ebuks247.github.io/scholarship-students-web/. GitHub rebuilds it each time `main` changes. It has no server: the forms and the foot of each page say it is a preview, forms reach nobody, and the console shows only samples. It needs GitHub Pages turned on, with "GitHub Actions" as the source. On a free GitHub account that works only while the repository is public.
 
 ## Before going live
 
