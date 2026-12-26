@@ -39,7 +39,7 @@ The site takes no payments. Fees are marked as paid by hand.
 
 ## The preview people can open
 
-`npm run build:preview` makes the copy at https://ebuks247.github.io/scholarship-students-web/. GitHub rebuilds it each time `main` changes. It has no server: every page says it is a preview, forms reach nobody, and the console shows only samples. It needs GitHub Pages turned on, with "GitHub Actions" as the source. On a free GitHub account that works only while the repository is public.
+`npm run build:preview` makes the copy at https://ebuks247.github.io/scholarship-students-web/. GitHub rebuilds it each time `main` changes. It has no server: the menu, the forms and the foot of each page say it is a preview, forms reach nobody, and the console shows only samples. It needs GitHub Pages turned on, with "GitHub Actions" as the source. On a free GitHub account that works only while the repository is public.
 
 ## Before going live
 
