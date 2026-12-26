@@ -1,4 +1,5 @@
 // Every form on the site, used by the pages to draw it and by the server to check it.
+// Package amounts are set in settings.ts, so take a package form from formFor() there.
 
 export type Values = Record<string, string>
 
@@ -128,7 +129,7 @@ const TAKE_ME = 'Take Me To School university grant'
 export const FORMS: Form[] = [
   {
     id: 'bronze', title: 'Bronze package', group: 'Scholarships', nameField: 'fullName',
-    summary: 'For one exam fee or university tuition payment, from ₦10,000 to ₦100,000.',
+    summary: 'For one exam fee or university tuition payment.',
     sections: [
       aboutYou,
       {
@@ -137,7 +138,7 @@ export const FORMS: Form[] = [
           { name: 'grant', label: 'Fee to be paid', type: 'select', options: ['WAEC fee', 'NECO fee', 'JAMB fee', 'University tuition fee'] },
           { name: 'school', label: 'Name of your school or university', type: 'text' },
           { name: 'level', label: 'Your class or level', type: 'text', hint: 'For example SSS 3 or 200 level.' },
-          { name: 'amount', label: 'Amount needed in naira', type: 'number', min: 10000, max: 100000, hint: 'From ₦10,000 to ₦100,000.' },
+          { name: 'amount', label: 'Amount needed in naira', type: 'number' },
           need,
         ],
       },
@@ -146,7 +147,7 @@ export const FORMS: Form[] = [
   },
   {
     id: 'silver', title: 'Silver package', group: 'Scholarships', nameField: 'fullName',
-    summary: 'For a larger school or tuition bill, from ₦100,000 to ₦500,000.',
+    summary: 'For a larger school or tuition bill.',
     sections: [
       aboutYou,
       {
@@ -155,7 +156,7 @@ export const FORMS: Form[] = [
           { name: 'grant', label: 'Fee to be paid', type: 'select', options: ['School fees', 'Tuition fees'] },
           { name: 'school', label: 'Name of your school or institution', type: 'text' },
           { name: 'level', label: 'Your class or level', type: 'text', hint: 'For example SSS 3 or 200 level.' },
-          { name: 'amount', label: 'Amount needed in naira', type: 'number', min: 100000, max: 500000, hint: 'From ₦100,000 to ₦500,000.' },
+          { name: 'amount', label: 'Amount needed in naira', type: 'number' },
           need,
         ],
       },
@@ -164,7 +165,7 @@ export const FORMS: Form[] = [
   },
   {
     id: 'gold', title: 'Gold package', group: 'Scholarships', nameField: 'fullName',
-    summary: 'For all of senior secondary school, or university, polytechnic or college of education, from ₦500,000 to ₦1,000,000.',
+    summary: 'For all of senior secondary school, or university, polytechnic or college of education.',
     sections: [
       aboutYou,
       {
@@ -176,7 +177,7 @@ export const FORMS: Form[] = [
           { name: 'institutionType', label: 'Type of institution', type: 'select', options: ['University', 'Polytechnic', 'College of Education'], when: (v) => v.grant === TAKE_ME },
           { name: 'course', label: 'Course of study', type: 'text', when: (v) => v.grant === TAKE_ME },
           { name: 'level', label: 'Your current level', type: 'text', hint: 'For example 100 level or ND 1. You can apply from any level.', when: (v) => v.grant === TAKE_ME },
-          { name: 'amount', label: 'Amount needed in naira', type: 'number', min: 500000, max: 1000000, hint: 'From ₦500,000 to ₦1,000,000.' },
+          { name: 'amount', label: 'Amount needed in naira', type: 'number' },
           need,
         ],
       },
@@ -185,7 +186,7 @@ export const FORMS: Form[] = [
   },
   {
     id: 'platinum', title: 'Platinum package', group: 'Scholarships', nameField: 'fullName',
-    summary: 'For school awards and competitions, SME school training, or money to start a small business, from ₦1,000,000 to ₦2,500,000.',
+    summary: 'For school awards and competitions, SME school training, or money to start a small business.',
     sections: [
       {
         title: 'What you are applying for',
@@ -236,7 +237,7 @@ export const FORMS: Form[] = [
         fields: [
           { name: 'business', label: 'What business do you want to start?', type: 'text', when: forBusiness },
           { name: 'description', label: 'How will it make money?', type: 'textarea', when: forBusiness },
-          { name: 'amount', label: 'Starting capital needed in naira', type: 'number', min: 1000000, max: 2500000, hint: 'From ₦1,000,000 to ₦2,500,000.', when: forBusiness },
+          { name: 'amount', label: 'Starting capital needed in naira', type: 'number', when: forBusiness },
         ],
       },
       agreeWhen(youngApplicant),

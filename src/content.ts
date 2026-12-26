@@ -1,95 +1,16 @@
 // The words and figures on the site, taken from the ACCF Foundation Profile and Action Plan.
 
-import type { EXHIBITIONS } from '../shared/forms.ts'
+import { naira, type Cover, type ExhibitionCode, type Settings } from '../shared/settings.ts'
 
-export type Cover = 'bronze' | 'silver' | 'gold' | 'platinum'
-
-export const PACKAGES: {
-  id: Cover; name: string; limit: string; award: { before: string; figure: string }; short: string; use: string; intro: string; covers: string[]; rules: string[]
-}[] = [
-  {
-    id: 'bronze', name: 'Bronze', limit: '₦10,000 to ₦100,000', award: { before: 'From ₦10,000 up to', figure: '₦100,000' }, short: 'One exam or tuition fee',
-    use: 'Up to three times with one ticket',
-    intro: 'A flexible, one-time grant for a single fee that stands between you and your next step.',
-    covers: ['WAEC, NECO or JAMB fee', 'University tuition fee'],
-    rules: ['Each award is a one-time grant.', 'Awards go from ₦10,000 to ₦100,000.', 'One entry ticket can be used three times.', 'The package runs for no more than four years.'],
-  },
-  // ACCF has given the amounts for Silver but not yet what it covers. The wording here is a placeholder.
-  {
-    id: 'silver', name: 'Silver', limit: '₦100,000 to ₦500,000', award: { before: 'From ₦100,000 up to', figure: '₦500,000' }, short: 'A larger school or tuition bill',
-    use: 'ACCF will tell you when you apply',
-    intro: 'For a school or tuition bill that is more than the Bronze package can pay.',
-    covers: ['School or tuition fees from ₦100,000 to ₦500,000'],
-    rules: ['Awards go from ₦100,000 to ₦500,000.', 'ACCF decides on each application.'],
-  },
-  {
-    id: 'gold', name: 'Gold', limit: '₦500,000 to ₦1,000,000', award: { before: 'From ₦500,000 up to', figure: '₦1,000,000' }, short: 'All of secondary school or university',
-    use: 'As often as you like, one ticket per entry',
-    intro: 'A broader grant that sees you through a whole stage of school, not just one bill.',
-    covers: [
-      'Senior Secondary Schools grant: school fees from SSS 1 to SSS 3, and WAEC and NECO fees',
-      'Take Me To School grant: university, polytechnic or college of education',
-    ],
-    rules: [
-      'You can apply from any academic level.',
-      'You can apply as many times as you like. Each entry ticket works once.',
-      'A Take Me To School grant is split across the levels you have left.',
-      'Take Me To School money is never handed over in cash. ACCF pays your school and gives you the receipts.',
-    ],
-  },
-  {
-    id: 'platinum', name: 'Platinum', limit: '₦1,000,000 to ₦2,500,000', award: { before: 'From ₦1,000,000 up to', figure: '₦2,500,000' }, short: 'School awards, skills and small businesses',
-    use: 'One form for each award, course or business',
-    intro: 'For schools that compete for awards, and for people who want to learn a trade or start a small business.',
-    covers: [
-      'Inter-class and inter-school scholarship awards',
-      'SME school: training in one of six trades',
-      'Lifetime SME package: help to start a small business that you manage and own',
-      'First state secondary schools awards',
-      'Private school competitions at local, state and federal level',
-      'Science secondary school competitions',
-      'Language translation award in Igbo, Hausa, Yoruba and English',
-      '“Who is Who” award for students in all levels and all subjects',
-    ],
-    rules: [
-      'For a school award, the school applies, not the student.',
-      'For SME school training or a small business, you apply for yourself.',
-      'Awards go from ₦1,000,000 to ₦2,500,000.',
-      'Once the starting capital for your business has been raised, you manage it and own it completely.',
-    ],
-  },
-]
-
-/** The questions on the home page, the package that answers each one, and what its sheet of paper says. */
-export const NEEDS: { need: string; cover: Cover; pays: string; details: string[] }[] = [
-  {
-    need: 'My WAEC, NECO or JAMB fee', cover: 'bronze', pays: 'For an exam fee',
-    details: ['Pays your WAEC, NECO or JAMB fee', 'A one-time grant', 'One ticket can be used three times'],
-  },
-  {
-    need: 'One university tuition fee', cover: 'bronze', pays: 'For a tuition fee',
-    details: ['Pays towards your university tuition', 'A one-time grant', 'One ticket can be used three times'],
-  },
-  {
-    need: 'A bill of more than ₦100,000', cover: 'silver', pays: 'For a larger bill',
-    details: ['For school or tuition fees', 'From ₦100,000 to ₦500,000', 'ACCF decides on each application'],
-  },
-  {
-    need: 'All of senior secondary school', cover: 'gold', pays: 'For SSS 1 to SSS 3',
-    details: ['School fees from SSS 1 to SSS 3', 'WAEC and NECO fees too', 'Apply as often as you like, one ticket each time'],
-  },
-  {
-    need: 'University, polytechnic or college', cover: 'gold', pays: 'Take Me To School',
-    details: ['Apply from any level', 'Shared across the levels you have left', 'Paid to your school, and you get the receipts'],
-  },
-  {
-    need: 'An award for my class or school', cover: 'platinum', pays: 'For classes and schools',
-    details: ['Your school applies for the group', 'Inter-class and inter-school awards', 'Science and language competitions'],
-  },
-  {
-    need: 'To learn a trade or start a business', cover: 'platinum', pays: 'For skills and SMEs',
-    details: ['Training in one of six trades', 'Or help to start a small business', 'You manage the business and own it'],
-  },
+/** The questions on the home page, the package that answers each one, and what it does. */
+export const needs = ({ silver }: Settings['packages']): { need: string; cover: Cover; detail: string }[] => [
+  { need: 'My WAEC, NECO or JAMB fee', cover: 'bronze', detail: 'Pays your WAEC, NECO or JAMB fee' },
+  { need: 'One university tuition fee', cover: 'bronze', detail: 'Pays towards your university tuition' },
+  { need: `A bill of more than ${naira(silver.min)}`, cover: 'silver', detail: 'For school or tuition fees' },
+  { need: 'All of senior secondary school', cover: 'gold', detail: 'School fees from SSS 1 to SSS 3' },
+  { need: 'University, polytechnic or college', cover: 'gold', detail: 'Apply from any level' },
+  { need: 'An award for my class or school', cover: 'platinum', detail: 'Your school applies for the group' },
+  { need: 'To learn a trade or start a business', cover: 'platinum', detail: 'Training in one of six trades' },
 ]
 
 /** Each programme has a moving picture in src/assets/scenes, named after its id. */
@@ -179,7 +100,7 @@ export const OFFICES = ['Lagos', 'Enugu', 'Jos', 'Bayelsa', 'Kano', 'Maiduguri']
  * ACCF's action plan gives only the names, and one line on MOYAI. The rest explains the name, so ACCF should confirm it.
  * It gives no dates, places, prizes or fees, so none are written here.
  */
-export const EXHIBITION_GUIDE: Record<(typeof EXHIBITIONS)[number]['code'], { text: string; who: string[]; bring: string[]; pidgin: string }> = {
+export const EXHIBITION_GUIDE: Record<ExhibitionCode, { text: string; who: string[]; bring: string[]; pidgin: string }> = {
   MOYAI: {
     text: 'MOYAI brings young people together to show what they grow and what they make. The aim is to help trade and industry grow, so that more young people can earn a living from their own hands. ACCF plans to hold it every year.',
     who: ['Young farmers', 'Young people who make goods, such as soap, shoes, clothes or furniture', 'Young people who run a small business, or want to start one'],

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactElement, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
-import { CONTACT, tel } from './contact.ts'
+import { tel } from './contact.ts'
+import { useSite } from './site.ts'
 import { isDemo } from './lib/api.ts'
 
 export function usePage(title: string) {
@@ -141,11 +142,12 @@ const FOOT: [string, [string, string][]][] = [
   ['Scholarships', [['/scholarships/bronze', 'Bronze package'], ['/scholarships/silver', 'Silver package'], ['/scholarships/gold', 'Gold package'], ['/scholarships/platinum', 'Platinum package'], ['/edu-loan', 'Edu-Loan']]],
   ['Skills', [['/skills', 'SME school'], ['/skills#exhibitions', 'Exhibitions'], ['/apply/sme-lifetime', 'Lifetime SME package']]],
   ['ACCF', [['/', 'Home'], ['/about', 'About us'], ['/programmes', 'Programmes'], ['/get-involved', 'Get involved'], ['/contact', 'Contact us']]],
-  ['Applying', [['/apply', 'All forms'], ['/status', 'Check application'], ['/privacy', 'Your information'], ['/staff', 'Staff sign-in']]],
+  ['Applying', [['/apply', 'All forms'], ['/status', 'Check application'], ['/privacy', 'Your information'], ['/admin', 'Staff sign-in']]],
 ]
 
 export function Layout() {
   const { pathname, hash } = useLocation()
+  const { contact, notice } = useSite()
   useEffect(() => {
     const target = hash && document.getElementById(hash.slice(1))
     if (target) target.scrollIntoView()
@@ -156,13 +158,15 @@ export function Layout() {
     <>
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus() }}>Skip to content</a>
       <Header />
+      {isDemo && <p className="site-notice">This is a preview of the website. Forms sent here do not reach ACCF.</p>}
+      {notice.text && <p className="site-notice">{notice.text}</p>}
       <main id="main" tabIndex={-1}><Outlet /></main>
       <footer className="site-foot">
         <div className="wrap">
           <div className="foot-brand">
             <p className="motto">Save that child, save the nation.</p>
             <p>Afro-Child Caregivers Foundation, Abuja, Nigeria. We care!</p>
-            <p className="foot-contact">{CONTACT.phones.map((p) => <a key={p} href={tel(p)}>{p}</a>)}<a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a></p>
+            <p className="foot-contact">{contact.phones.map((p) => <a key={p} href={tel(p)}>{p}</a>)}<a href={`mailto:${contact.email}`}>{contact.email}</a></p>
           </div>
           <nav aria-label="Footer">
             {FOOT.map(([group, links]) => (
