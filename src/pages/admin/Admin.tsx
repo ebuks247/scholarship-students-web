@@ -3,6 +3,7 @@ import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-route
 import type { Application, Me } from '../../../shared/applications.ts'
 import { ApiError, api, isDemo } from '../../lib/api.ts'
 import { Crest, usePage } from '../../ui.tsx'
+import { Wordmark } from '../../wordmark.tsx'
 import { Entries, KINDS, inKind, isWaiting } from './Entries.tsx'
 import { Field } from './parts.tsx'
 import { Accounts, Activity, Password } from './Team.tsx'
@@ -74,7 +75,7 @@ function Login({ onDone }: { onDone: () => Promise<void> }) {
   return (
     <main className="admin-login">
       <form onSubmit={go}>
-        <Crest />
+        <div className="brand" role="img" aria-label="ACCF, Afro-Child Caregivers Foundation"><Crest /><Wordmark /></div>
         <h1>Staff sign-in</h1>
         {isDemo && <p className="soft">In this preview, any username and password work. Do not use real ones.</p>}
         <Field label="Username" id="username" autoComplete="username" autoCapitalize="none" required value={username} onChange={setUsername} />
@@ -96,7 +97,7 @@ function Console({ me, items, error, reload }: { me: Me; items: Application[]; e
   return (
     <div className="admin">
       <header>
-        <Link to="/admin" className="brand"><Crest /><b>ACCF</b><span>Admin</span></Link>
+        <Link to="/admin" className="brand" aria-label="ACCF, Afro-Child Caregivers Foundation, admin"><Crest /><Wordmark /><span>Admin</span></Link>
         <button type="button" className="admin-menu" aria-expanded={open} aria-controls="admin-nav" onClick={() => setOpen(!open)}>{open ? 'Close' : 'Menu'}</button>
         <nav id="admin-nav" className={open ? 'open' : undefined} aria-label="Admin">
           <ul><li><NavLink to="/admin" end>Overview</NavLink></li></ul>

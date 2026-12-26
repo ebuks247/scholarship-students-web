@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Re
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { tel } from './contact.ts'
 import { useSite } from './site.ts'
+import { Wordmark } from './wordmark.tsx'
 import { isDemo } from './lib/api.ts'
 
 export function usePage(title: string) {
@@ -124,7 +125,7 @@ function Header() {
   }, [open])
   return (
     <header className={open ? 'site-head open' : 'site-head'}>
-      <Link to="/" className="brand" aria-label="ACCF, Afro-Child Caregivers Foundation, home"><Crest /><b>ACCF</b>{isDemo && <small>Preview</small>}</Link>
+      <Link to="/" className="brand" aria-label="ACCF, Afro-Child Caregivers Foundation, home"><Crest /><Wordmark />{isDemo && <small>Preview</small>}</Link>
       <nav aria-label="Main" id="menu">
         {NAV.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'}>{label}</NavLink>)}
         <NavLink className="in-menu" to="/status">Check application</NavLink>
