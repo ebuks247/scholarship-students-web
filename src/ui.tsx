@@ -38,6 +38,15 @@ export function MotionButton() {
   )
 }
 
+/** Three bars that turn into a cross while the menu is open. */
+export function MenuButton({ open, controls, className, onClick }: { open: boolean; controls: string; className: string; onClick: () => void }) {
+  return (
+    <button type="button" className={`menu-button ${className}`} aria-label="Menu" title="Menu" aria-expanded={open} aria-controls={controls} onClick={onClick}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16" /><path d="M4 12h16" /><path d="M4 17.5h16" /></svg>
+    </button>
+  )
+}
+
 export function Crest() {
   return (
     <svg className="crest" viewBox="0 0 48 48" aria-hidden="true">
@@ -133,7 +142,7 @@ function Header() {
       <div className="head-actions">
         <Link className="check" to="/status">Check application</Link>
         <Link className="button blue" to="/apply">Apply</Link>
-        <button type="button" className="button pale burger" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>{open ? 'Close' : 'Menu'}</button>
+        <MenuButton className="burger" open={open} controls="menu" onClick={() => setOpen(!open)} />
       </div>
     </header>
   )

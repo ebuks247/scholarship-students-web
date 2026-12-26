@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router'
 import type { Application, Me } from '../../../shared/applications.ts'
 import { ApiError, api, isDemo } from '../../lib/api.ts'
-import { Crest, usePage } from '../../ui.tsx'
+import { Crest, MenuButton, usePage } from '../../ui.tsx'
 import { Wordmark } from '../../wordmark.tsx'
 import { Entries, KINDS, inKind, isWaiting } from './Entries.tsx'
 import { Field } from './parts.tsx'
@@ -98,7 +98,7 @@ function Console({ me, items, error, reload }: { me: Me; items: Application[]; e
     <div className="admin">
       <header>
         <Link to="/admin" className="brand" aria-label="ACCF, Afro-Child Caregivers Foundation, admin"><Crest /><Wordmark /><span>Admin</span></Link>
-        <button type="button" className="admin-menu" aria-expanded={open} aria-controls="admin-nav" onClick={() => setOpen(!open)}>{open ? 'Close' : 'Menu'}</button>
+        <MenuButton className="admin-menu" open={open} controls="admin-nav" onClick={() => setOpen(!open)} />
         <nav id="admin-nav" className={open ? 'open' : undefined} aria-label="Admin">
           <ul><li><NavLink to="/admin" end>Overview</NavLink></li></ul>
           <h2>Entries</h2>
