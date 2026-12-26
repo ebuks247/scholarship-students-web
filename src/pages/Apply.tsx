@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router'
-import { FORMS, PLATINUM_PARTS, activeFields, checkForm, findForm, type Field, type Form, type Values } from '../../shared/forms.ts'
-import { ApiError, api } from '../lib/api.ts'
+import { FORMS, PLATINUM_PARTS, activeFields, checkForm, type Field, type Values } from '../../shared/forms.ts'
+import { formFor, naira } from '../../shared/settings.ts'
+import { useSite } from '../site.ts'
+import { ApiError, api, isDemo } from '../lib/api.ts'
 import { PageHead, usePage } from '../ui.tsx'
 import { NotFound } from './Info.tsx'
 
+type Form = NonNullable<ReturnType<typeof formFor>>
+
 export function ApplyIndex() {
+  const site = useSite()
   usePage('All forms')
   return (
     <>
@@ -15,8 +20,8 @@ export function ApplyIndex() {
           <section key={group}>
             <h2>{group}</h2>
             <ul className="big-links">
-              {FORMS.filter((f) => f.group === group).map((f) => (
-                <li key={f.id}><Link to={`/apply/${f.id}`}>{f.title}</Link><p>{f.summary}</p></li>
+              {FORMS.filter((f) => f.group === group).map((f) => formFor(f.id, site)!).map((f) => (
+                <li key={f.id}><Link to={`/apply/${f.id}`}>{f.title}</Link><p>{f.summary}{f.fee > 0 && <> Subscription fee: {naira(f.fee)}.</>}{f.closed && <b> Closed for now.</b>}</p></li>
               ))}
               {group === 'Skills and exhibitions' && PLATINUM_PARTS.map((x) => <li key={x.id}><Link to={`/apply/${x.id}`}>{x.title}</Link><p>{x.summary}</p></li>)}
             </ul>
@@ -72,10 +77,21 @@ export function FieldInput({ field, value, error, onChange }: { field: Field; va
 
 export function Apply() {
   const { id } = useParams()
+  const site = useSite()
   const part = PLATINUM_PARTS.find((x) => x.id === id)
   if (part) return <Navigate replace to={`/apply/platinum?support=${encodeURIComponent(part.support)}`} />
-  const form = findForm(id)
+  const form = formFor(id, site)
+  if (form?.closed) return <Closed title={form.title} />
   return form ? <FormPage key={form.id} form={form} /> : <NotFound />
+}
+
+function Closed({ title }: { title: string }) {
+  usePage(title)
+  return (
+    <PageHead title={title}>
+      <p>This form is closed for now. <Link to="/apply">See the other forms</Link>, or <Link to="/contact">ask ACCF</Link> when it will open again.</p>
+    </PageHead>
+  )
 }
 
 function FormPage({ form }: { form: Form }) {
@@ -136,6 +152,7 @@ function FormPage({ form }: { form: Form }) {
             </ul>
           </div>
         )}
+        {form.fee > 0 && <p className="notice"><b>Subscription fee: {naira(form.fee)}.</b> This website does not take any payment. ACCF will tell you how to pay after you send this form.</p>}
         {form.sections.filter((s) => s.fields.some((f) => !f.when || f.when(values))).map((s) => (
           <fieldset key={s.title}>
             <legend>{s.title}</legend>
@@ -164,8 +181,10 @@ function Sent({ form, reference }: { form: Form; reference: string }) {
   return (
     <div className="wrap sent">
       <h1 ref={head} tabIndex={-1}>Form sent</h1>
+      {isDemo && <p className="error">This is only a preview. Nothing was sent to ACCF.</p>}
       <p>Your {form.title} form has been received. Write this reference down. You need it, with your phone number, to check the answer.</p>
       <p className="reference">{reference}</p>
+      {form.fee > 0 && <p>The subscription fee is {naira(form.fee)}. ACCF will tell you how to pay.</p>}
       <p>
         <button className="button" type="button" onClick={() => navigator.clipboard?.writeText(reference).then(() => setCopied(true), () => {})}>
           {copied ? 'Reference copied' : 'Copy reference'}

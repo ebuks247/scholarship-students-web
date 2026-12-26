@@ -1,7 +1,15 @@
 import type { Values } from './forms.ts'
 
-export const STATUSES = ['Received', 'In review', 'More information needed', 'Approved', 'Not approved'] as const
+export const STATUSES = ['Received', 'In review', 'More information needed', 'Approved', 'Not approved', 'Answered'] as const
 export type Status = (typeof STATUSES)[number]
+
+/** A message is answered. Everything else is decided. */
+export const statusesFor = (form: string): readonly Status[] =>
+  form === 'message' ? ['Received', 'In review', 'Answered'] : STATUSES.filter((s) => s !== 'Answered')
+
+/** Whether the subscription fee has come in. Staff record it by hand, because the site takes no payments. */
+export const FEE_STATES = ['Not paid', 'Paid', 'Not needed'] as const
+export type FeeState = (typeof FEE_STATES)[number]
 
 export type Application = {
   ref: string
@@ -12,9 +20,22 @@ export type Application = {
   status: Status
   /** Shown to the applicant when they check their application. */
   message: string
+  /** Seen only by staff. */
+  note: string
+  /** The subscription fee on the day the form was sent, in naira. 0 when the form has none. */
+  fee: number
+  feeState: FeeState
   createdAt: string
   updatedAt: string
 }
+
+export type Change = Pick<Application, 'status' | 'message' | 'note' | 'feeState'>
+
+/** An owner or admin can also change the website, delete entries and manage staff. */
+export type Role = 'Owner' | 'Admin' | 'Staff'
+export type Me = { name: string; role: Role }
+export type Account = { id: number; name: string; username: string; role: Exclude<Role, 'Owner'>; active: boolean; createdAt: string }
+export type Activity = { id: number; at: string; who: string; what: string }
 
 /** What an applicant sees. It leaves out everything they typed in the form. */
 export type PublicStatus = Pick<Application, 'ref' | 'form' | 'status' | 'message' | 'createdAt' | 'updatedAt'>
