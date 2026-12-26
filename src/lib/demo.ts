@@ -1,5 +1,6 @@
 // Stands in for the server in the demo build. Everything stays in this browser.
-import { newRef, tidyRef, type Account, type Activity, type Application } from '../../shared/applications.ts'
+import { ADMIN, CHANGE, DELETE, FIRST_ROLES, SEE, STAFF_ROLE, access, areaOf, checkRole, fullAccess, type Area, type Role } from '../../shared/access.ts'
+import { newRef, tidyRef, type Account, type Activity, type Application, type Me } from '../../shared/applications.ts'
 import { applicantName, checkForm, phoneKey, type Values } from '../../shared/forms.ts'
 import { DEFAULTS, checkSection, formFor, type Settings } from '../../shared/settings.ts'
 import { ApiError, type Api } from './api.ts'
@@ -12,7 +13,7 @@ const sample = (ref: string, form: string, name: string, days: number, status: A
   data: { fullName: name, phone: '0800 000 0000', ...data },
 })
 
-type Memory = { entries: Application[]; settings: Partial<Settings>; accounts: Account[]; activity: Activity[] }
+type Memory = { entries: Application[]; settings: Partial<Settings>; accounts: Account[]; roles: Role[]; activity: Activity[] }
 let memory: Memory = {
   entries: [
     sample('ACCF-SAMP-LE22', 'bronze', 'Sample Student One', 1, 'Received', { grant: 'WAEC fee', level: 'SSS 3', amount: '27000' }),
@@ -22,15 +23,19 @@ let memory: Memory = {
     sample('ACCF-SAMP-LE77', 'exhibition', 'Sample Artist', 4, 'Received', { exhibition: 'ACACE: Afro-Child Art and Craft Exhibitions', entryTitle: 'Clay pots' }),
     sample('ACCF-SAMP-LE44', 'volunteer', 'Sample Volunteer', 6, 'Approved', { profession: 'Nurse' }),
   ],
-  settings: {}, accounts: [], activity: [],
+  settings: {}, roles: FIRST_ROLES, activity: [],
+  accounts: [['Sample Scholarship Staff', 'scholarship', 2], ['Sample Loan Staff', 'loan', 3], ['Sample Exhibition Staff', 'exhibition', 4], ['Sample Message Staff', 'message', 5]].map(
+    ([name, username, roleId], i) => ({ id: i + 1, name, username, roleId, role: '', active: true, createdAt: at(9) }) as Account),
 }
 try {
-  memory = JSON.parse(localStorage.getItem(KEY) ?? 'null') ?? memory
+  const kept = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Memory | null
+  // A browser that opened the preview before there were roles keeps what it holds.
+  if (kept) memory = { ...memory, ...kept, accounts: kept.roles ? kept.accounts : [...memory.accounts, ...kept.accounts.map((a) => ({ ...a, roleId: (a.role as string) === 'Admin' ? ADMIN : STAFF_ROLE }))] }
 } catch { /* Storage is blocked: keep everything for this visit only. */ }
 
 function save(change: Partial<Memory>, what?: string) {
   memory = { ...memory, ...change }
-  if (what) memory.activity = [{ id: Date.now(), at: at(0), who: 'Owner', what }, ...memory.activity]
+  if (what) memory.activity = [{ id: Date.now(), at: at(0), who: who().name, what }, ...memory.activity]
   try {
     localStorage.setItem(KEY, JSON.stringify(memory))
   } catch { /* as above */ }
@@ -38,7 +43,22 @@ function save(change: Partial<Memory>, what?: string) {
 
 const settings = (): Settings => ({ ...DEFAULTS, ...memory.settings })
 const refuse = (errors: Values) => new ApiError('Some answers need fixing.', 422, errors)
-let signedIn = false
+const refused = () => new ApiError('Your role does not allow this. Ask the owner or an admin.', 403)
+const roleName = (id: number) => (id === ADMIN ? 'Admin' : memory.roles.find((r) => r.id === id)?.name ?? 'No role')
+
+// 'owner' is the owner. A number is one of the accounts, so that people can try what each role sees.
+let signedIn: 'owner' | number | undefined
+function who(): Me {
+  const a = memory.accounts.find((x) => x.id === signedIn && x.active)
+  if (signedIn !== 'owner' && !a) throw new ApiError('Sign in to continue.', 401)
+  if (!a) return { name: 'Owner', role: 'Owner', boss: true, access: fullAccess() }
+  const boss = a.roleId === ADMIN
+  return { name: a.name, role: roleName(a.roleId), boss, access: boss ? fullAccess() : memory.roles.find((r) => r.id === a.roleId)?.access ?? access() }
+}
+const may = (area: Area | undefined, level: number) => { const me = who(); return me.boss || (area !== undefined && me.access[area] >= level) }
+function need(area: Area | undefined, level: number) { if (!may(area, level)) throw refused() }
+const needBoss = () => { if (!who().boss) throw refused() }
+const areaOfRef = (ref: string) => areaOf(memory.entries.find((a) => a.ref === ref)?.form ?? '')
 
 export const demoApi: Api = {
   async submit(formId, values) {
@@ -55,31 +75,58 @@ export const demoApi: Api = {
     return found
   },
   site: async () => settings(),
-  async login() { signedIn = true },
-  async logout() { signedIn = false },
-  async me() {
-    if (!signedIn) throw new ApiError('Sign in to continue.', 401)
-    return { name: 'Owner', role: 'Owner' }
+  async login(username) {
+    const name = username.trim().toLowerCase()
+    const a = memory.accounts.find((x) => x.username.toLowerCase() === name)
+    if (a && !a.active) throw new ApiError('That username or password is not right.', 401)
+    signedIn = a?.id ?? 'owner'
   },
+  async logout() { signedIn = undefined },
+  me: async () => who(),
   async changePassword() { throw new ApiError('Passwords cannot be changed in this preview.', 400) },
-  list: async () => memory.entries,
+  list: async () => memory.entries.filter((a) => may(areaOf(a.form), SEE)),
   async update(ref, change) {
+    need(areaOfRef(ref), CHANGE)
     save({ entries: memory.entries.map((a) => (a.ref === ref ? { ...a, ...change, updatedAt: at(0) } : a)) }, `Updated ${ref}: ${change.status}`)
   },
-  async remove(ref) { save({ entries: memory.entries.filter((a) => a.ref !== ref) }, `Deleted ${ref}`) },
+  async remove(ref) { need(areaOfRef(ref), DELETE); save({ entries: memory.entries.filter((a) => a.ref !== ref) }, `Deleted ${ref}`) },
   async saveSettings(section, value) {
+    need(`site.${section}`, CHANGE)
     const { errors, clean } = checkSection(section, value)
     if (Object.keys(errors).length) throw refuse(errors)
     save({ settings: { ...memory.settings, [section]: clean } }, `Changed the website: ${section}`)
     return settings()
   },
-  accounts: async () => memory.accounts,
-  async addAccount({ name, username, role }) {
-    save({ accounts: [...memory.accounts, { id: Date.now(), name, username, role: role as Account['role'], active: true, createdAt: at(0) }] }, `Added ${name} as ${role}`)
+  async accounts() { needBoss(); return memory.accounts.map((a) => ({ ...a, role: roleName(a.roleId) })) },
+  async addAccount({ name, username, roleId }) {
+    needBoss()
+    const login = username.trim().toLowerCase()
+    const errors: Values = {}
+    if (!name.trim()) errors.name = 'Enter a name.'
+    if (!/^[a-z0-9.-]{3,30}$/.test(login) || login === 'owner') errors.username = 'Use 3 to 30 letters, numbers, dots or dashes. “owner” is taken.'
+    else if (memory.accounts.some((a) => a.username.toLowerCase() === login)) errors.username = 'Someone already has this username.'
+    if (roleId !== ADMIN && !memory.roles.some((r) => r.id === roleId)) errors.roleId = 'Choose a role.'
+    if (Object.keys(errors).length) throw refuse(errors)
+    save({ accounts: [...memory.accounts, { id: Date.now(), name: name.trim(), username: login, roleId, role: '', active: true, createdAt: at(0) }] }, `Added ${name.trim()} as ${roleName(roleId)}`)
   },
   async changeAccount(id, change) {
+    needBoss()
     if ('password' in change) return
-    save({ accounts: memory.accounts.map((a) => (a.id === id ? { ...a, ...change } : a)) }, 'Changed a staff account')
+    const { name } = memory.accounts.find((a) => a.id === id)!
+    save({ accounts: memory.accounts.map((a) => (a.id === id ? { ...a, ...change } : a)) }, 'roleId' in change ? `Gave ${name} the role ${roleName(change.roleId)}` : `${change.active ? 'Turned on' : 'Turned off'} the account of ${name}`)
   },
-  activity: async () => memory.activity,
+  async roles() { needBoss(); return memory.roles.toSorted((a, b) => a.name.localeCompare(b.name)) },
+  async saveRole(role, id) {
+    needBoss()
+    const { errors, clean } = checkRole(role, memory.roles.filter((r) => r.id !== id))
+    if (Object.keys(errors).length) throw refuse(errors)
+    if (id === undefined) save({ roles: [...memory.roles, { ...clean, id: Date.now() }] }, `Added the role ${clean.name}`)
+    else save({ roles: memory.roles.map((r) => (r.id === id ? { ...clean, id } : r)) }, `Changed the role ${clean.name}`)
+  },
+  async removeRole(id) {
+    needBoss()
+    if (memory.accounts.some((a) => a.roleId === id)) throw new ApiError('Someone still has this role. Give them another one first.', 409)
+    save({ roles: memory.roles.filter((r) => r.id !== id) }, `Deleted the role ${roleName(id)}`)
+  },
+  async activity() { need('activity', SEE); return memory.activity },
 }

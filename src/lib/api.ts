@@ -1,3 +1,4 @@
+import type { Role, RoleInput } from '../../shared/access.ts'
 import type { Account, Activity, Application, Change, Me, PublicStatus } from '../../shared/applications.ts'
 import type { Values } from '../../shared/forms.ts'
 import type { SectionName, Settings } from '../../shared/settings.ts'
@@ -26,8 +27,12 @@ export type Api = {
   remove(ref: string): Promise<void>
   saveSettings<K extends SectionName>(section: K, value: Settings[K]): Promise<Settings>
   accounts(): Promise<Account[]>
-  addAccount(account: { name: string; username: string; password: string; role: string }): Promise<void>
-  changeAccount(id: number, change: { active: boolean } | { role: Account['role'] } | { password: string }): Promise<void>
+  addAccount(account: { name: string; username: string; password: string; roleId: number }): Promise<void>
+  changeAccount(id: number, change: { active: boolean } | { roleId: number } | { password: string }): Promise<void>
+  roles(): Promise<Role[]>
+  /** Adds a role, or changes the one with this id. */
+  saveRole(role: RoleInput, id?: number): Promise<void>
+  removeRole(id: number): Promise<void>
   activity(): Promise<Activity[]>
 }
 
@@ -62,6 +67,9 @@ const server: Api = {
   accounts: () => call('/staff/accounts'),
   addAccount: (account) => call('/staff/accounts', 'POST', account),
   changeAccount: (id, change) => call(`/staff/accounts/${id}`, 'PATCH', change),
+  roles: () => call('/staff/roles'),
+  saveRole: (role, id) => (id === undefined ? call('/staff/roles', 'POST', role) : call(`/staff/roles/${id}`, 'PUT', role)),
+  removeRole: (id) => call(`/staff/roles/${id}`, 'DELETE'),
   activity: () => call('/staff/activity'),
 }
 

@@ -1,3 +1,4 @@
+import type { Access } from './access.ts'
 import type { Values } from './forms.ts'
 
 export const STATUSES = ['Received', 'In review', 'More information needed', 'Approved', 'Not approved', 'Answered'] as const
@@ -31,10 +32,10 @@ export type Application = {
 
 export type Change = Pick<Application, 'status' | 'message' | 'note' | 'feeState'>
 
-/** An owner or admin can also change the website, delete entries and manage staff. */
-export type Role = 'Owner' | 'Admin' | 'Staff'
-export type Me = { name: string; role: Role }
-export type Account = { id: number; name: string; username: string; role: Exclude<Role, 'Owner'>; active: boolean; createdAt: string }
+/** `boss` is the owner or an admin: they can do everything, and only they manage roles and accounts. */
+export type Me = { name: string; role: string; boss: boolean; access: Access }
+/** `role` is the name of the role that `roleId` points to. */
+export type Account = { id: number; name: string; username: string; roleId: number; role: string; active: boolean; createdAt: string }
 export type Activity = { id: number; at: string; who: string; what: string }
 
 /** What an applicant sees. It leaves out everything they typed in the form. */
