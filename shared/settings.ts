@@ -83,7 +83,7 @@ export const DEFAULTS: Settings = {
     },
   },
   contact: {
-    phones: ['+234 813 481 5204', '+234 803 655 4420'], email: 'accf.cares@gmail.com', address: '', handle: '@accf_cares',
+    phones: ['+234 813 481 5204', '+234 803 655 4420'], email: 'accf.cares4you@gmail.com', address: '', handle: '@accf_cares',
     // Facebook page addresses cannot hold an underscore, so ACCF must give the real one.
     facebook: '', instagram: 'https://www.instagram.com/accf_cares/', x: 'https://x.com/accf_cares', tiktok: 'https://www.tiktok.com/@accf_cares',
   },
