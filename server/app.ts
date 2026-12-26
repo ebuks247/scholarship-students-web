@@ -2,6 +2,7 @@ import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import express, { type NextFunction, type Request, type Response } from 'express'
+import { ADMIN, CHANGE, DELETE, SEE, access, areaOf, checkRole, fullAccess, type Area } from '../shared/access.ts'
 import { FEE_STATES, statusesFor, tidyRef, type Me } from '../shared/applications.ts'
 import { applicantName, checkForm } from '../shared/forms.ts'
 import { checkSection, formFor, isSection } from '../shared/settings.ts'
@@ -88,13 +89,15 @@ export function createApp({ store, staffPassword, dist, trustProxy = false }: Op
   })
 
   const token = (req: Request) => req.headers.cookie?.match(new RegExp(`(?:^|; )${COOKIE}=([\\w-]+)`))?.[1] ?? ''
-  /** Who is asking. Accounts are read again each time, so a change to one works at once. */
+  /** Who is asking. Accounts and roles are read again each time, so a change to one works at once. */
   function whoIs(req: Request): (Me & { id: number | typeof OWNER }) | undefined {
     const s = sessions.get(token(req))
     if (!s || s.until < Date.now()) return undefined
-    if (s.id === OWNER) return { id: OWNER, name: 'Owner', role: 'Owner' }
+    if (s.id === OWNER) return { id: OWNER, name: 'Owner', role: 'Owner', boss: true, access: fullAccess() }
     const a = store.account(s.id)
-    return a?.active ? { id: a.id, name: a.name, role: a.role } : undefined
+    if (!a?.active) return undefined
+    const boss = a.roleId === ADMIN
+    return { id: a.id, name: a.name, role: a.role, boss, access: boss ? fullAccess() : (store.role(a.roleId)?.access ?? access()) }
   }
   const endSessions = (id: number, except = '') => {
     for (const [k, s] of sessions) if (s.id === id && k !== except) sessions.delete(k)
@@ -138,11 +141,17 @@ export function createApp({ store, staffPassword, dist, trustProxy = false }: Op
   const me = (res: Response) => res.locals.me as NonNullable<ReturnType<typeof whoIs>>
   const log = (res: Response, what: string) => store.log(me(res).name, what)
   const bosses = (_req: Request, res: Response, next: NextFunction) => {
-    if (me(res).role === 'Staff') res.status(403).json({ error: 'Only an owner or admin can do this.' })
+    if (!me(res).boss) res.status(403).json({ error: 'Only an owner or admin can do this.' })
     else next()
   }
+  /** Whether this person may do this much in an area. Entries from forms that no longer exist are for the owner and admins. */
+  const may = (res: Response, area: Area | undefined, level: number) => me(res).boss || (area !== undefined && me(res).access[area] >= level)
+  const refuse = (res: Response) => void res.status(403).json({ error: 'Your role does not allow this. Ask the owner or an admin.' })
 
-  api.get('/staff/me', (_req, res) => void res.json({ name: me(res).name, role: me(res).role }))
+  api.get('/staff/me', (_req, res) => {
+    const { id: _, ...rest } = me(res)
+    res.json(rest)
+  })
   api.post('/staff/password', limit(10, 15), async (req, res) => {
     const { id, name } = me(res)
     if (id === OWNER) return void res.status(400).json({ error: 'The owner password is changed on the server, in ACCF_STAFF_PASSWORD.' })
@@ -157,12 +166,13 @@ export function createApp({ store, staffPassword, dist, trustProxy = false }: Op
     store.log(name, 'Changed their own password')
     res.json({ ok: true })
   })
-  api.get('/staff/applications', (_req, res) => void res.json(store.list()))
+  api.get('/staff/applications', (_req, res) => void res.json(store.list().filter((a) => may(res, areaOf(a.form), SEE))))
   api.patch('/staff/applications/:ref', (req, res) => {
     const { status, message, note, feeState } = req.body ?? {}
     const { ref } = req.params
     const form = store.formOf(ref)
-    if (!form) return void res.status(404).json({ error: 'That entry no longer exists.' })
+    if (!form || !may(res, areaOf(form), SEE)) return void res.status(404).json({ error: 'That entry no longer exists.' })
+    if (!may(res, areaOf(form), CHANGE)) return refuse(res)
     const short = (v: unknown) => typeof v === 'string' && v.length <= 1000
     if (!statusesFor(form).includes(status) || !FEE_STATES.includes(feeState) || !short(message) || !short(note))
       return void res.status(400).json({ error: 'Choose a status, and keep the message and note under 1,000 characters.' })
@@ -170,16 +180,19 @@ export function createApp({ store, staffPassword, dist, trustProxy = false }: Op
     log(res, `Updated ${ref}: ${status}`)
     res.json({ ok: true })
   })
-  api.delete('/staff/applications/:ref', bosses, (req, res) => {
-    const { ref } = req.params as { ref: string }
-    if (!store.remove(ref)) return void res.status(404).json({ error: 'That entry no longer exists.' })
+  api.delete('/staff/applications/:ref', (req, res) => {
+    const { ref } = req.params
+    const form = store.formOf(ref)
+    if (form && may(res, areaOf(form), SEE) && !may(res, areaOf(form), DELETE)) return refuse(res)
+    if (!form || !may(res, areaOf(form), DELETE) || !store.remove(ref)) return void res.status(404).json({ error: 'That entry no longer exists.' })
     log(res, `Deleted ${ref}`)
     res.json({ ok: true })
   })
 
-  api.put('/staff/settings/:section', bosses, (req, res) => {
-    const { section } = req.params as { section: string }
+  api.put('/staff/settings/:section', (req, res) => {
+    const { section } = req.params
     if (!isSection(section)) return void res.status(404).json({ error: 'Not found.' })
+    if (!may(res, `site.${section}`, CHANGE)) return refuse(res)
     const { errors, clean } = checkSection(section, req.body)
     if (Object.keys(errors).length) return void res.status(422).json({ error: 'Some answers need fixing.', errors })
     store.saveSettings(section, clean)
@@ -187,24 +200,53 @@ export function createApp({ store, staffPassword, dist, trustProxy = false }: Op
     res.json(store.settings())
   })
 
+  // Only the owner and admins reach roles and accounts, so nobody can give out more than they have.
+  api.get('/staff/roles', bosses, (_req, res) => void res.json(store.roles()))
+  api.post('/staff/roles', bosses, (req, res) => {
+    const { errors, clean } = checkRole(req.body, store.roles())
+    if (Object.keys(errors).length) return void res.status(422).json({ error: 'Some answers need fixing.', errors })
+    store.addRole(clean)
+    log(res, `Added the role ${clean.name}`)
+    res.status(201).json({ ok: true })
+  })
+  api.put('/staff/roles/:id', bosses, (req, res) => {
+    const id = Number(req.params.id)
+    const found = store.role(id)
+    if (!found) return void res.status(404).json({ error: 'That role no longer exists.' })
+    const { errors, clean } = checkRole(req.body, store.roles().filter((r) => r.id !== id))
+    if (Object.keys(errors).length) return void res.status(422).json({ error: 'Some answers need fixing.', errors })
+    store.saveRole(id, clean)
+    log(res, found.name === clean.name ? `Changed the role ${clean.name}` : `Changed the role ${found.name}, now ${clean.name}`)
+    res.json({ ok: true })
+  })
+  api.delete('/staff/roles/:id', bosses, (req, res) => {
+    const id = Number(req.params.id)
+    const found = store.role(id)
+    if (!found) return void res.status(404).json({ error: 'That role no longer exists.' })
+    if (!store.removeRole(id)) return void res.status(409).json({ error: 'Someone still has this role. Give them another one first.' })
+    log(res, `Deleted the role ${found.name}`)
+    res.json({ ok: true })
+  })
+  const roleName = (id: unknown) => (id === ADMIN ? 'Admin' : Number.isInteger(id) ? store.role(id as number)?.name : undefined)
+
   api.get('/staff/accounts', bosses, (_req, res) => void res.json(store.accounts()))
   api.post('/staff/accounts', bosses, async (req, res) => {
-    const { name, username, password, role } = req.body ?? {}
+    const { name, username, password, roleId } = req.body ?? {}
     const errors: Record<string, string> = {}
     if (typeof name !== 'string' || !name.trim() || name.length > 100) errors.name = 'Enter a name.'
     const login = typeof username === 'string' ? username.trim().toLowerCase() : ''
     if (!/^[a-z0-9.-]{3,30}$/.test(login) || login === OWNER) errors.username = 'Use 3 to 30 letters, numbers, dots or dashes. “owner” is taken.'
     if (typeof password !== 'string' || password.length < MIN_PASSWORD || password.length > 200) errors.password = `Use at least ${MIN_PASSWORD} characters.`
-    if (role !== 'Admin' && role !== 'Staff') errors.role = 'Choose one of the options.'
+    if (!roleName(roleId)) errors.roleId = 'Choose a role.'
     if (Object.keys(errors).length) return void res.status(422).json({ error: 'Some answers need fixing.', errors })
-    if (!store.addAccount({ name: name.trim(), username: login, role }, await hash(password)))
+    if (!store.addAccount({ name: name.trim(), username: login, roleId }, await hash(password)))
       return void res.status(422).json({ error: 'Some answers need fixing.', errors: { username: 'Someone already has this username.' } })
-    log(res, `Added ${name.trim()} as ${role}`)
+    log(res, `Added ${name.trim()} as ${roleName(roleId)}`)
     res.status(201).json({ ok: true })
   })
   api.patch('/staff/accounts/:id', bosses, async (req, res) => {
     const id = Number(req.params.id)
-    const { active, role, password } = req.body ?? {}
+    const { active, roleId, password } = req.body ?? {}
     const found = store.account(id)
     if (!found) return void res.status(404).json({ error: 'That account no longer exists.' })
     if (id === me(res).id) return void res.status(400).json({ error: 'Another admin must change your account.' })
@@ -212,9 +254,10 @@ export function createApp({ store, staffPassword, dist, trustProxy = false }: Op
       store.setActive(id, active)
       if (!active) endSessions(id)
       log(res, `${active ? 'Turned on' : 'Turned off'} the account of ${found.name}`)
-    } else if (role === 'Admin' || role === 'Staff') {
-      store.setRole(id, role)
-      log(res, `Made ${found.name} ${role}`)
+    } else if (roleId !== undefined) {
+      if (!roleName(roleId)) return void res.status(422).json({ error: 'That role no longer exists.' })
+      store.setRole(id, roleId)
+      log(res, `Gave ${found.name} the role ${roleName(roleId)}`)
     } else if (typeof password === 'string') {
       if (password.length < MIN_PASSWORD || password.length > 200) return void res.status(422).json({ error: `Use at least ${MIN_PASSWORD} characters.` })
       store.setPassword(id, await hash(password))
@@ -223,7 +266,7 @@ export function createApp({ store, staffPassword, dist, trustProxy = false }: Op
     } else return void res.status(400).json({ error: 'Nothing to change.' })
     res.json({ ok: true })
   })
-  api.get('/staff/activity', bosses, (_req, res) => void res.json(store.activity()))
+  api.get('/staff/activity', (_req, res) => (may(res, 'activity', SEE) ? void res.json(store.activity()) : refuse(res)))
   api.use((_req, res) => void res.status(404).json({ error: 'Not found.' }))
   app.use('/api', api)
 

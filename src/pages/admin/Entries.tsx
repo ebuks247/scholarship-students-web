@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useParams, useSearchParams } from 'react-router'
+import { CHANGE, DELETE, ENTRY_AREAS, NOTHING, areaOf, type Access, type EntryArea } from '../../../shared/access.ts'
 import { FEE_STATES, STATUSES, statusesFor, type Application, type Change, type FeeState, type Status } from '../../../shared/applications.ts'
-import { FORMS, activeFields, findForm, type Form } from '../../../shared/forms.ts'
+import { FORMS, activeFields, findForm } from '../../../shared/forms.ts'
 import { naira } from '../../../shared/settings.ts'
 import { api, isDemo } from '../../lib/api.ts'
 import { usePage } from '../../ui.tsx'
@@ -10,24 +11,26 @@ import { day } from '../StatusCheck.tsx'
 const PAGE = 50
 const formTitle = (a: Application) => findForm(a.form)?.title ?? a.form
 
-export type Kind = { id: string; name: string; has: (f: Form) => boolean; title: (a: Application) => string }
-/** The groups in the menu. Every form belongs to exactly one. */
-export const KINDS: Kind[] = [
-  { id: 'scholarships', name: 'Scholarships', has: (f) => f.group === 'Scholarships', title: formTitle },
-  { id: 'loans', name: 'Edu-Loans', has: (f) => f.group === 'Edu-Loan', title: (a) => a.data.category ?? formTitle(a) },
-  { id: 'exhibitions', name: 'Exhibitions', has: (f) => f.group === 'Skills and exhibitions', title: (a) => a.data.exhibition?.split(':')[0] ?? formTitle(a) },
-  { id: 'people', name: 'Members and volunteers', has: (f) => f.group === 'Join and help' && f.id !== 'message', title: formTitle },
-  { id: 'messages', name: 'Messages', has: (f) => f.id === 'message', title: (a) => a.data.message ?? '' },
-]
-export const inKind = (k: Kind, a: Application) => { const f = findForm(a.form); return f !== undefined && k.has(f) }
+export type Kind = { id: EntryArea; name: string; title: (a: Application) => string }
+const TITLES: Record<EntryArea, Kind['title']> = {
+  scholarships: formTitle,
+  loans: (a) => a.data.category ?? formTitle(a),
+  exhibitions: (a) => a.data.exhibition?.split(':')[0] ?? formTitle(a),
+  people: formTitle,
+  messages: (a) => a.data.message ?? '',
+}
+/** The groups in the menu of someone with this access. */
+export const kindsFor = (access: Access): Kind[] => ENTRY_AREAS.filter((k) => access[k.id] > NOTHING).map((k) => ({ ...k, title: TITLES[k.id] }))
+export const inKind = (k: Kind, a: Application) => areaOf(a.form) === k.id
 export const isWaiting = (a: Application) => a.status === 'Received'
 
-export function Entries(props: { items: Application[]; reload: () => Promise<void>; boss: boolean }) {
-  const kind = KINDS.find((k) => k.id === useParams().kind)
-  return kind ? <List key={kind.id} kind={kind} {...props} /> : <h1>There is no such list</h1>
+export function Entries({ access, ...props }: { items: Application[]; reload: () => Promise<void>; access: Access }) {
+  const { kind: id } = useParams()
+  const kind = kindsFor(access).find((k) => k.id === id)
+  return kind ? <List key={kind.id} kind={kind} level={access[kind.id]} {...props} /> : <h1>You cannot see this list</h1>
 }
 
-function List({ kind, items: all, reload, boss }: { kind: Kind; items: Application[]; reload: () => Promise<void>; boss: boolean }) {
+function List({ kind, items: all, reload, level }: { kind: Kind; items: Application[]; reload: () => Promise<void>; level: number }) {
   usePage(kind.name)
   const [params] = useSearchParams()
   const [form, setForm] = useState('')
@@ -38,7 +41,7 @@ function List({ kind, items: all, reload, boss }: { kind: Kind; items: Applicati
   const [open, setOpen] = useState(params.get('open') ?? '')
   useEffect(() => { if (open) document.getElementById(open)?.scrollIntoView({ block: 'center' }) }, []) // eslint-disable-line
 
-  const forms = FORMS.filter(kind.has)
+  const forms = FORMS.filter((f) => areaOf(f.id) === kind.id)
   const items = all.filter((a) => inKind(kind, a))
   const hasFees = items.some((a) => a.fee > 0)
   const q = search.trim().toLowerCase()
@@ -69,7 +72,7 @@ function List({ kind, items: all, reload, boss }: { kind: Kind; items: Applicati
                   <b>{a.name}</b><span className="cut">{kind.title(a)}</span><span>{day(a.createdAt)}</span>
                   <span className={`tag s${STATUSES.indexOf(a.status)}`}>{a.status}</span>
                 </button>
-                {open === a.ref && <Detail a={a} reload={reload} boss={boss} />}
+                {open === a.ref && <Detail a={a} reload={reload} level={level} />}
               </li>
             ))}
           </ul>
@@ -87,7 +90,7 @@ function Filter({ id, label, all, value, onChange, options }: { id: string; labe
   )
 }
 
-function Detail({ a, reload, boss }: { a: Application; reload: () => Promise<void>; boss: boolean }) {
+function Detail({ a, reload, level }: { a: Application; reload: () => Promise<void>; level: number }) {
   const [draft, setDraft] = useState<Change>({ status: a.status, message: a.message, note: a.note, feeState: a.feeState })
   const [saved, setSaved] = useState<{ ok: boolean; text: string }>()
   const [sure, setSure] = useState(false)
@@ -121,8 +124,13 @@ function Detail({ a, reload, boss }: { a: Application; reload: () => Promise<voi
         {form && activeFields(form, a.data).filter((f) => f.type !== 'checkbox' && a.data[f.name]).map((f) => (
           <div key={f.name}><dt>{f.label}</dt><dd>{f.type === 'number' ? Number(a.data[f.name]).toLocaleString('en-NG') : a.data[f.name]}</dd></div>
         ))}
+        {level < CHANGE && <>
+          {a.fee > 0 && <div><dt>Subscription fee</dt><dd>{naira(a.fee)}, {a.feeState.toLowerCase()}</dd></div>}
+          {a.message && <div><dt>Message to this person</dt><dd>{a.message}</dd></div>}
+          {a.note && <div><dt>Private note</dt><dd>{a.note}</dd></div>}
+        </>}
       </dl>
-      <form onSubmit={save}>
+      {level < CHANGE ? <p className="soft">You can read this entry, but not answer it.</p> : <form onSubmit={save}>
         <div className="field"><label htmlFor={`s-${a.ref}`}>Status</label>
           <select id={`s-${a.ref}`} value={draft.status} onChange={(e) => set({ status: e.target.value as Status })}>{statusesFor(a.form).map((s) => <option key={s}>{s}</option>)}</select></div>
         {a.fee > 0 && (
@@ -137,14 +145,14 @@ function Detail({ a, reload, boss }: { a: Application; reload: () => Promise<voi
           <textarea id={`n-${a.ref}`} rows={2} maxLength={1000} value={draft.note} onChange={(e) => set({ note: e.target.value })} /></div>
         <button className="button blue">Save</button>
         {saved && <p className={saved.ok ? 'saved' : 'error'} role="status">{saved.text}</p>}
-        {boss && (sure ? (
+        {level >= DELETE && (sure ? (
           <div className="sure" role="alert">
             <p>Delete everything {a.name} sent? This cannot be undone.</p>
             <button type="button" className="button small danger" onClick={() => void remove()}>Delete for good</button>
             <button type="button" className="button small pale" onClick={() => setSure(false)}>Keep it</button>
           </div>
         ) : <button type="button" className="link delete" onClick={() => setSure(true)}>Delete this entry</button>)}
-      </form>
+      </form>}
     </div>
   )
 }
