@@ -164,6 +164,7 @@ function FormPage({ form }: { form: Form }) {
         ))}
         {failure && <p className="error" role="alert">{failure}</p>}
         <button className="button" aria-disabled={sending}>{sending ? 'Sending…' : 'Send form'}</button>
+        {isDemo && <p className="hint">This is a preview, so your form will not reach ACCF.</p>}
         <p className="hint">Read how ACCF uses <Link to="/privacy">your information</Link>.</p>
       </form>
     </>

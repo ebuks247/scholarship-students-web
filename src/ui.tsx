@@ -124,7 +124,7 @@ function Header() {
   }, [open])
   return (
     <header className={open ? 'site-head open' : 'site-head'}>
-      <Link to="/" className="brand" aria-label="ACCF, Afro-Child Caregivers Foundation, home"><Crest /><b>ACCF</b></Link>
+      <Link to="/" className="brand" aria-label="ACCF, Afro-Child Caregivers Foundation, home"><Crest /><b>ACCF</b>{isDemo && <small>Preview</small>}</Link>
       <nav aria-label="Main" id="menu">
         {NAV.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'}>{label}</NavLink>)}
         <NavLink className="in-menu" to="/status">Check application</NavLink>
@@ -158,7 +158,6 @@ export function Layout() {
     <>
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus() }}>Skip to content</a>
       <Header />
-      {isDemo && <p className="site-notice">This is a preview of the website. Forms sent here do not reach ACCF.</p>}
       {notice.text && <p className="site-notice">{notice.text}</p>}
       <main id="main" tabIndex={-1}><Outlet /></main>
       <footer className="site-foot">
