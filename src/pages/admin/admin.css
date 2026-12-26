@@ -62,10 +62,33 @@
 .switches li:last-child { border: 0; }
 .switches .check { display: flex; align-items: center; gap: 14px; flex: 1; min-height: 52px; font-weight: 500; cursor: pointer; }
 .switches .check input { margin: 0; }
-.people li { display: grid; grid-template-columns: minmax(0, 1.4fr) auto minmax(0, 2fr); align-items: center; gap: 6px 20px; padding-block: 14px; border-bottom: 1px solid var(--line); }
-.people li > p:first-child { display: grid; }
+.people > li { display: grid; grid-template-columns: minmax(0, 1.4fr) auto minmax(0, 2fr); align-items: center; gap: 6px 20px; padding-block: 14px; border-bottom: 1px solid var(--line); }
+.people > li > p:first-child { display: grid; }
 .people form, .people [role=status] { grid-column: 1 / -1; }
 .person-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: 4px 20px; }
+.plain { min-width: 0; margin: 0; padding: 0; border: 0; }
+.plain:disabled :is(input, textarea) { background: #f6f6fa; color: var(--ink, inherit); opacity: 1; }
+.part-links a { display: flex; align-items: center; min-height: 48px; }
+.can { margin-top: 8px; color: var(--soft); font-size: .95rem; }
+.roles > li > .can { margin: 0; }
+.role-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: 2px 16px; margin-bottom: 8px; }
+.admin main .role-head h2 { margin: 0; }
+.role-form.sheet { margin-top: 0; }
+.roles .role-form { margin-top: 18px; }
+.levels { margin-block: 8px 24px; }
+.levels h3 { font-size: 1.1rem; }
+.sheet .levels fieldset { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 20px; padding: 10px 0; border-top: 1px solid var(--line); }
+.levels h3 + p { margin-bottom: 10px; }
+.sheet .levels legend { float: left; width: auto; font-size: 1rem; }
+.pills { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 16px; background: #f1f3fc; }
+.pills label { position: relative; cursor: pointer; }
+.pills input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.pills span { display: flex; align-items: center; min-height: 40px; padding: 4px 14px; border-radius: 12px; font-size: .95rem; }
+.pills input:hover + span { background: #fff; }
+.pills input:checked + span { background: var(--blue); color: #fff; }
+.pills input:focus-visible + span { outline: 3px solid var(--blue); outline-offset: 2px; }
+.role-kept { margin-top: 14px; }
+.role-actions { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .activity li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr) auto; gap: 4px 20px; padding-block: 11px; border-bottom: 1px solid var(--line); }
 .activity time { color: var(--soft); }
 .admin-demo { margin-bottom: 24px; padding: 10px 16px; border-radius: 12px; background: #fdf3d3; }
@@ -94,6 +117,11 @@
   .sheet { padding: 20px 16px; border-radius: 18px; }
   .admin .row { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-inline: 4px; }
   .admin .detail { padding-inline: 4px; }
-  .activity li, .people li { grid-template-columns: minmax(0, 1fr); }
+  .activity li, .people > li { grid-template-columns: minmax(0, 1fr); }
   .person-actions { justify-content: start; }
+  .role-head { grid-template-columns: minmax(0, 1fr) auto; }
+  .role-head > p { grid-row: 2; grid-column: 1 / -1; }
+  .sheet .levels fieldset { grid-template-columns: minmax(0, 1fr); }
+  .pills { justify-self: start; }
+  .pills.four { display: grid; grid-template-columns: repeat(2, auto); justify-self: stretch; }
 }

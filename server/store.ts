@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { FIRST_ROLES, STAFF_ROLE, access, type Role, type RoleInput } from '../shared/access.ts'
 import { newRef, type Account, type Activity, type Application, type Change, type PublicStatus } from '../shared/applications.ts'
 import { phoneKey, type Values } from '../shared/forms.ts'
 import { DEFAULTS, type SectionName, type Settings } from '../shared/settings.ts'
@@ -29,12 +30,27 @@ export function openStore(path: string) {
       name TEXT NOT NULL,
       username TEXT NOT NULL UNIQUE,
       password TEXT NOT NULL,
-      role TEXT NOT NULL,
+      role_id INTEGER NOT NULL,
       active INTEGER NOT NULL DEFAULT 1,
       created_at TEXT NOT NULL
     );
     CREATE TABLE IF NOT EXISTS activity (id INTEGER PRIMARY KEY, at TEXT NOT NULL, who TEXT NOT NULL, what TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS roles (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE COLLATE NOCASE, access TEXT NOT NULL);
   `)
+  if (!db.prepare(`SELECT 1 FROM sqlite_sequence WHERE name = 'roles'`).get()) {
+    const first = db.prepare(`INSERT INTO roles (id, name, access) VALUES (?, ?, ?)`)
+    for (const r of FIRST_ROLES) first.run(r.id, r.name, JSON.stringify(r.access))
+  }
+  // Accounts used to hold the word Admin or Staff.
+  if (db.prepare('PRAGMA table_info(accounts)').all().some((c) => c.name === 'role')) {
+    db.exec(`
+      BEGIN;
+      ALTER TABLE accounts ADD COLUMN role_id INTEGER NOT NULL DEFAULT ${STAFF_ROLE};
+      UPDATE accounts SET role_id = 0 WHERE role = 'Admin';
+      ALTER TABLE accounts DROP COLUMN role;
+      COMMIT;
+    `)
+  }
   // Columns added after the first version, for databases that already exist.
   const has = new Set(db.prepare('PRAGMA table_info(applications)').all().map((c) => c.name))
   if (!has.has('note')) db.exec(`ALTER TABLE applications ADD COLUMN note TEXT NOT NULL DEFAULT ''`)
@@ -57,16 +73,25 @@ export function openStore(path: string) {
     ({ ...DEFAULTS, ...Object.fromEntries(saved.all().map((r) => [r.section, JSON.parse(r.value as string)])) }) as Settings
   let settings = readSettings()
 
-  const person = `id, name, username, role, active, created_at AS createdAt`
+  const person = `a.id, a.name, a.username, a.role_id AS roleId, CASE a.role_id WHEN 0 THEN 'Admin' ELSE coalesce(r.name, 'No role') END AS role, a.active, a.created_at AS createdAt
+    FROM accounts a LEFT JOIN roles r ON r.id = a.role_id`
   const tidy = (r: Record<string, unknown>) => ({ ...r, active: r.active === 1 }) as Account
-  const accounts = db.prepare(`SELECT ${person} FROM accounts ORDER BY active DESC, name`)
-  const account = db.prepare(`SELECT ${person} FROM accounts WHERE id = ?`)
+  const accounts = db.prepare(`SELECT ${person} ORDER BY a.active DESC, a.name`)
+  const account = db.prepare(`SELECT ${person} WHERE a.id = ?`)
   const secret = db.prepare(`SELECT id, password FROM accounts WHERE username = ? AND active = 1`)
   const passwordOf = db.prepare(`SELECT password FROM accounts WHERE id = ?`)
-  const addAccount = db.prepare(`INSERT INTO accounts (name, username, password, role, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (username) DO NOTHING`)
+  const addAccount = db.prepare(`INSERT INTO accounts (name, username, password, role_id, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (username) DO NOTHING`)
   const setActive = db.prepare(`UPDATE accounts SET active = ? WHERE id = ?`)
-  const setRole = db.prepare(`UPDATE accounts SET role = ? WHERE id = ?`)
+  const setRole = db.prepare(`UPDATE accounts SET role_id = ? WHERE id = ?`)
   const setPassword = db.prepare(`UPDATE accounts SET password = ? WHERE id = ?`)
+
+  const toRole = (r: Record<string, unknown>) => ({ id: r.id, name: r.name, access: access(JSON.parse(r.access as string)) }) as Role
+  const roles = db.prepare(`SELECT id, name, access FROM roles ORDER BY name`)
+  const role = db.prepare(`SELECT id, name, access FROM roles WHERE id = ?`)
+  const addRole = db.prepare(`INSERT INTO roles (name, access) VALUES (?, ?)`)
+  const saveRole = db.prepare(`UPDATE roles SET name = ?, access = ? WHERE id = ?`)
+  // In one statement, so a role can't go while an account is being given it.
+  const removeRole = db.prepare(`DELETE FROM roles WHERE id = ? AND NOT EXISTS (SELECT 1 FROM accounts WHERE role_id = roles.id)`)
 
   const note = db.prepare(`INSERT INTO activity (at, who, what) VALUES (?, ?, ?)`)
   const activity = db.prepare(`SELECT id, at, who, what FROM activity ORDER BY id DESC LIMIT 300`)
@@ -98,10 +123,19 @@ export function openStore(path: string) {
     },
     secret: (username: string) => secret.get(username) as { id: number; password: string } | undefined,
     passwordOf: (id: number) => passwordOf.get(id)?.password as string | undefined,
-    addAccount: (a: Pick<Account, 'name' | 'username' | 'role'>, password: string) => addAccount.run(a.name, a.username, password, a.role, now()).changes === 1,
+    addAccount: (a: Pick<Account, 'name' | 'username' | 'roleId'>, password: string) => addAccount.run(a.name, a.username, password, a.roleId, now()).changes === 1,
     setActive: (id: number, active: boolean) => void setActive.run(active ? 1 : 0, id),
-    setRole: (id: number, role: string) => void setRole.run(role, id),
+    setRole: (id: number, roleId: number) => void setRole.run(roleId, id),
     setPassword: (id: number, password: string) => void setPassword.run(password, id),
+
+    roles: () => roles.all().map(toRole),
+    role(id: number) {
+      const row = role.get(id)
+      return row && toRole(row)
+    },
+    addRole: (r: RoleInput) => void addRole.run(r.name, JSON.stringify(r.access)),
+    saveRole: (id: number, r: RoleInput) => void saveRole.run(r.name, JSON.stringify(r.access), id),
+    removeRole: (id: number) => removeRole.run(id).changes === 1,
 
     log: (who: string, what: string) => void note.run(now(), who, what),
     activity: () => activity.all() as unknown as Activity[],

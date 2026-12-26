@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react'
+import { createContext, useContext, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react'
 import type { Values } from '../../../shared/forms.ts'
 import type { SectionName, Settings } from '../../../shared/settings.ts'
 import { ApiError, api } from '../../lib/api.ts'
@@ -35,6 +35,9 @@ export function Money({ value, onChange, ...rest }: Omit<FieldProps, 'value' | '
   )
 }
 
+/** True on a page that this person may read but not change. */
+export const Locked = createContext(false)
+
 /** One page that changes one part of the website. */
 export function SettingsPage<K extends SectionName>({ section, title, intro, children }: {
   section: K; title: string; intro: string
@@ -42,6 +45,7 @@ export function SettingsPage<K extends SectionName>({ section, title, intro, chi
 }) {
   usePage(title)
   const saved = useSite()[section]
+  const locked = useContext(Locked)
   const [draft, setDraft] = useState(saved)
   const [errors, setErrors] = useState<Values>({})
   const [note, setNote] = useState<{ ok: boolean; text: string }>()
@@ -50,7 +54,7 @@ export function SettingsPage<K extends SectionName>({ section, title, intro, chi
 
   async function save(e: FormEvent) {
     e.preventDefault()
-    if (busy) return
+    if (busy || locked) return
     setBusy(true)
     setNote(undefined)
     setErrors({})
@@ -73,11 +77,12 @@ export function SettingsPage<K extends SectionName>({ section, title, intro, chi
     <form onSubmit={save} noValidate>
       <h1>{title}</h1>
       <p className="soft admin-intro">{intro}</p>
-      {children(draft, (part) => { setDraft((d) => ({ ...d, ...part })); setNote(undefined) }, errors)}
-      <div className="save-bar">
+      {locked && <p className="admin-demo">You can read this page, but not change it.</p>}
+      <fieldset className="plain" disabled={locked}>{children(draft, (part) => { setDraft((d) => ({ ...d, ...part })); setNote(undefined) }, errors)}</fieldset>
+      {!locked && <div className="save-bar">
         <button className="button blue" aria-disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</button>
         <p role="status" className={note ? (note.ok ? 'saved' : 'error') : 'soft'}>{note?.text ?? (changed ? 'You have changes that are not saved.' : '')}</p>
-      </div>
+      </div>}
     </form>
   )
 }
