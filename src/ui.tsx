@@ -176,7 +176,7 @@ export function Layout() {
         <div className="wrap">
           <div className="foot-brand">
             <p className="motto">Save that child, save the nation.</p>
-            <p>Afro-Child Caregivers Foundation, Abuja, Nigeria. We care!</p>
+            <p>Afro-Child Caregivers Foundation, Lagos, Nigeria. We care!</p>
             <p className="foot-contact">{contact.phones.map((p) => <a key={p} href={tel(p)}>{p}</a>)}<a href={`mailto:${contact.email}`}>{contact.email}</a></p>
           </div>
           <nav aria-label="Footer">
