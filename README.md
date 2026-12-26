@@ -37,6 +37,10 @@ The site takes no payments. Fees are marked as paid by hand.
 - `server/`: receives forms, stores them in one SQLite file, and runs staff sign-in
 - `npm run build:demo`: makes `dist-demo/index.html`, a single-file copy for showing people. It has no server, so nothing sent in it reaches ACCF.
 
+## The preview people can open
+
+`npm run build:preview` makes the copy at https://ebuks247.github.io/scholarship-students-web/. GitHub rebuilds it each time `main` changes. It has no server: every page says it is a preview, forms reach nobody, and the console shows only samples. It needs GitHub Pages turned on, with "GitHub Actions" as the source. On a free GitHub account that works only while the repository is public.
+
 ## Before going live
 
 - Host it somewhere that runs Node.js with a disk that survives restarts, and point `DATABASE_PATH` at that disk. Back the file up: it holds personal details, including those of children.

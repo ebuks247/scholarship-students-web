@@ -3,7 +3,7 @@ import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 import { FORMS, PLATINUM_PARTS, activeFields, checkForm, type Field, type Values } from '../../shared/forms.ts'
 import { formFor, naira } from '../../shared/settings.ts'
 import { useSite } from '../site.ts'
-import { ApiError, api } from '../lib/api.ts'
+import { ApiError, api, isDemo } from '../lib/api.ts'
 import { PageHead, usePage } from '../ui.tsx'
 import { NotFound } from './Info.tsx'
 
@@ -181,6 +181,7 @@ function Sent({ form, reference }: { form: Form; reference: string }) {
   return (
     <div className="wrap sent">
       <h1 ref={head} tabIndex={-1}>Form sent</h1>
+      {isDemo && <p className="error">This is only a preview. Nothing was sent to ACCF.</p>}
       <p>Your {form.title} form has been received. Write this reference down. You need it, with your phone number, to check the answer.</p>
       <p className="reference">{reference}</p>
       {form.fee > 0 && <p>The subscription fee is {naira(form.fee)}. ACCF will tell you how to pay.</p>}
