@@ -1,6 +1,6 @@
 import { resolve } from 'node:path'
 import { createApp } from './app.ts'
-import { openStore } from './store.ts'
+import { openStore } from './sqlite.ts'
 
 const staffPassword = process.env.ACCF_STAFF_PASSWORD
 if (staffPassword && staffPassword.length < 12) {
