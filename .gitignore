@@ -4,3 +4,5 @@ dist-demo
 data
 .env
 dist-preview
+.wrangler
+.dev.vars

@@ -27,28 +27,17 @@ async function matches(password: string, stored: string) {
 // Checked when a username does not exist, so that a wrong name takes as long as a wrong password.
 const NOBODY = `${'0'.repeat(32)}:${'0'.repeat(64)}`
 
-/** Allows `max` requests per visitor in each window. Counts are kept in memory. */
-function limit(max: number, minutes: number) {
-  const hits = new Map<string, { n: number; until: number }>()
-  return (req: Request, res: Response, next: NextFunction) => {
-    const now = Date.now()
-    if (hits.size > 5000) for (const [k, h] of hits) if (h.until < now) hits.delete(k)
-    const key = req.ip ?? ''
-    let h = hits.get(key)
-    if (!h || h.until < now) hits.set(key, (h = { n: 0, until: now + minutes * 60_000 }))
-    if (++h.n > max) {
-      res.status(429).json({ error: `Too many tries. Wait ${minutes} minutes, then try again.` })
-      return
-    }
-    next()
-  }
-}
+/** `dist` is the folder of the built site. Cloudflare serves those files itself, so there it gets only the text of `page`. */
+type Options = { store: Store; staffPassword?: string; dist?: string; page?: string; trustProxy?: boolean }
 
-type Options = { store: Store; staffPassword?: string; dist?: string; trustProxy?: boolean }
-
-export function createApp({ store, staffPassword, dist, trustProxy = false }: Options) {
+export function createApp({ store, staffPassword, dist, page, trustProxy = false }: Options) {
   const app = express()
-  const sessions = new Map<string, { until: number; id: number | typeof OWNER }>()
+  /** Allows `max` requests per visitor in each window. */
+  const limit = (what: string, max: number, minutes: number) => (req: Request, res: Response, next: NextFunction) => {
+    if (store.countTry(`${what} ${req.ip ?? ''}`, minutes) > max)
+      res.status(429).json({ error: `Too many tries. Wait ${minutes} minutes, then try again.` })
+    else next()
+  }
   app.disable('x-powered-by')
   if (trustProxy) app.set('trust proxy', 1)
 
@@ -70,7 +59,7 @@ export function createApp({ store, staffPassword, dist, trustProxy = false }: Op
     next()
   })
 
-  api.post('/applications', limit(20, 60), (req, res) => {
+  api.post('/applications', limit('send', 20, 60), (req, res) => {
     const form = formFor(req.body?.form, store.settings())
     if (!form) return void res.status(400).json({ error: 'That form does not exist.' })
     if (form.closed) return void res.status(409).json({ error: 'This form is closed for now.' })
@@ -81,31 +70,31 @@ export function createApp({ store, staffPassword, dist, trustProxy = false }: Op
 
   api.get('/site', (_req, res) => void res.json(store.settings()))
 
-  api.post('/status', limit(20, 15), (req, res) => {
+  api.post('/status', limit('status', 20, 15), (req, res) => {
     const { ref, phone } = req.body ?? {}
     const found = typeof ref === 'string' && typeof phone === 'string' ? store.find(tidyRef(ref), phone) : undefined
     if (!found) return void res.status(404).json({ error: 'No application matches that reference and phone number. Check both and try again.' })
     res.json(found)
   })
 
-  const token = (req: Request) => req.headers.cookie?.match(new RegExp(`(?:^|; )${COOKIE}=([\\w-]+)`))?.[1] ?? ''
+  /** The key a session is stored under. It is a hash, so the stored data alone can't be used to sign in.
+   *  The owner's password is part of it, so changing that password signs everyone out. */
+  const sessionKey = (token: string) => sha(`${token} ${staffPassword ?? ''}`).toString('hex')
+  const token = (req: Request) => sessionKey(req.headers.cookie?.match(new RegExp(`(?:^|; )${COOKIE}=([\\w-]+)`))?.[1] ?? '')
   /** Who is asking. Accounts and roles are read again each time, so a change to one works at once. */
   function whoIs(req: Request): (Me & { id: number | typeof OWNER }) | undefined {
-    const s = sessions.get(token(req))
-    if (!s || s.until < Date.now()) return undefined
-    if (s.id === OWNER) return { id: OWNER, name: 'Owner', role: 'Owner', boss: true, access: fullAccess() }
-    const a = store.account(s.id)
+    const id = store.session(token(req))
+    if (id === undefined) return undefined
+    if (id === null) return { id: OWNER, name: 'Owner', role: 'Owner', boss: true, access: fullAccess() }
+    const a = store.account(id)
     if (!a?.active) return undefined
     const boss = a.roleId === ADMIN
     return { id: a.id, name: a.name, role: a.role, boss, access: boss ? fullAccess() : (store.role(a.roleId)?.access ?? access()) }
   }
-  const endSessions = (id: number, except = '') => {
-    for (const [k, s] of sessions) if (s.id === id && k !== except) sessions.delete(k)
-  }
   // Safari drops Secure cookies on http://localhost, so the flag follows the connection.
   const cookie = (req: Request) => ({ httpOnly: true, sameSite: 'strict', secure: req.secure, path: '/api/staff' }) as const
 
-  api.post('/staff/login', limit(10, 15), async (req, res) => {
+  api.post('/staff/login', limit('login', 10, 15), async (req, res) => {
     const { username, password } = req.body ?? {}
     if (typeof username !== 'string' || typeof password !== 'string' || password.length > 200)
       return void res.status(400).json({ error: 'Enter your username and password.' })
@@ -119,15 +108,13 @@ export function createApp({ store, staffPassword, dist, trustProxy = false }: Op
       if (await matches(password, found?.password ?? NOBODY)) id = found?.id
     }
     if (id === undefined) return void res.status(401).json({ error: 'That username or password is not right.' })
-    const now = Date.now()
-    for (const [k, s] of sessions) if (s.until < now) sessions.delete(k)
     const key = randomBytes(32).toString('base64url')
     const maxAge = SESSION_HOURS * 3600_000
-    sessions.set(key, { until: now + maxAge, id })
+    store.addSession(sessionKey(key), id === OWNER ? null : id, Date.now() + maxAge)
     res.cookie(COOKIE, key, { ...cookie(req), maxAge }).json({ ok: true })
   })
   api.post('/staff/logout', (req, res) => {
-    sessions.delete(token(req))
+    store.endSession(token(req))
     res.clearCookie(COOKIE, cookie(req)).json({ ok: true })
   })
 
@@ -152,7 +139,7 @@ export function createApp({ store, staffPassword, dist, trustProxy = false }: Op
     const { id: _, ...rest } = me(res)
     res.json(rest)
   })
-  api.post('/staff/password', limit(10, 15), async (req, res) => {
+  api.post('/staff/password', limit('password', 10, 15), async (req, res) => {
     const { id, name } = me(res)
     if (id === OWNER) return void res.status(400).json({ error: 'The owner password is changed on the server, in ACCF_STAFF_PASSWORD.' })
     const { current, next } = req.body ?? {}
@@ -162,7 +149,7 @@ export function createApp({ store, staffPassword, dist, trustProxy = false }: Op
     if (typeof next !== 'string' || next.length < MIN_PASSWORD || next.length > 200)
       return void res.status(422).json({ error: 'Some answers need fixing.', errors: { next: `Use at least ${MIN_PASSWORD} characters.` } })
     store.setPassword(id, await hash(next))
-    endSessions(id, token(req))
+    store.endSessions(id, token(req))
     store.log(name, 'Changed their own password')
     res.json({ ok: true })
   })
@@ -252,7 +239,7 @@ export function createApp({ store, staffPassword, dist, trustProxy = false }: Op
     if (id === me(res).id) return void res.status(400).json({ error: 'Another admin must change your account.' })
     if (typeof active === 'boolean') {
       store.setActive(id, active)
-      if (!active) endSessions(id)
+      if (!active) store.endSessions(id)
       log(res, `${active ? 'Turned on' : 'Turned off'} the account of ${found.name}`)
     } else if (roleId !== undefined) {
       if (!roleName(roleId)) return void res.status(422).json({ error: 'That role no longer exists.' })
@@ -261,7 +248,7 @@ export function createApp({ store, staffPassword, dist, trustProxy = false }: Op
     } else if (typeof password === 'string') {
       if (password.length < MIN_PASSWORD || password.length > 200) return void res.status(422).json({ error: `Use at least ${MIN_PASSWORD} characters.` })
       store.setPassword(id, await hash(password))
-      endSessions(id)
+      store.endSessions(id)
       log(res, `Set a new password for ${found.name}`)
     } else return void res.status(400).json({ error: 'Nothing to change.' })
     res.json({ ok: true })
@@ -273,12 +260,15 @@ export function createApp({ store, staffPassword, dist, trustProxy = false }: Op
   if (dist && existsSync(dist)) {
     app.use('/assets', express.static(join(dist, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }))
     app.use(express.static(dist, { index: false }))
-    const page = readFileSync(join(dist, 'index.html'), 'utf8')
+    page ??= readFileSync(join(dist, 'index.html'), 'utf8')
+  }
+  if (page) {
+    const html = page
     app.get('/{*path}', (req, res) => {
       // The settings travel inside the page, so visitors never see an old fee change to a new one.
       const site = JSON.stringify(store.settings()).replaceAll('<', '\\u003c')
       if (/^\/(admin|staff)(\/|$)/.test(req.path)) res.set('X-Robots-Tag', 'noindex')
-      res.set('Cache-Control', 'no-cache').type('html').send(page.replace('</head>', () => `<script type="application/json" id="site">${site}</script></head>`))
+      res.set('Cache-Control', 'no-cache').type('html').send(html.replace('</head>', () => `<script type="application/json" id="site">${site}</script></head>`))
     })
   }
 
