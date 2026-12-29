@@ -11,6 +11,7 @@ import { Package, Scholarships } from './pages/Scholarships.tsx'
 import { About, GetInvolved, NotFound, Privacy, Programmes, Skills } from './pages/Info.tsx'
 import { Apply, ApplyIndex } from './pages/Apply.tsx'
 import { StatusCheck } from './pages/StatusCheck.tsx'
+import { Paid } from './pages/Paid.tsx'
 import { loadSite } from './site.ts'
 
 // Staff pages are fetched only when someone opens them.
@@ -36,6 +37,7 @@ const routes = (
       <Route path="apply" element={<ApplyIndex />} />
       <Route path="apply/:id" element={<Apply />} />
       <Route path="status" element={<StatusCheck />} />
+      <Route path="paid" element={<Paid />} />
       <Route path="*" element={<NotFound />} />
     </Route>
   </Routes>

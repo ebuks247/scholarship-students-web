@@ -91,7 +91,7 @@ function Filter({ id, label, all, value, onChange, options }: { id: string; labe
 }
 
 function Detail({ a, reload, level }: { a: Application; reload: () => Promise<void>; level: number }) {
-  const [draft, setDraft] = useState<Change>({ status: a.status, message: a.message, note: a.note, feeState: a.feeState })
+  const [draft, setDraft] = useState<Change>({ status: a.status, message: a.message, note: a.note, feeState: undefined })
   const [saved, setSaved] = useState<{ ok: boolean; text: string }>()
   const [sure, setSure] = useState(false)
   const form = findForm(a.form)
@@ -102,6 +102,7 @@ function Detail({ a, reload, level }: { a: Application; reload: () => Promise<vo
     try {
       await api.update(a.ref, draft)
       await reload()
+      setDraft((d) => ({ ...d, feeState: undefined }))
       setSaved({ ok: true, text: 'Saved.' })
     } catch (err) {
       setSaved({ ok: false, text: (err as Error).message })
@@ -124,6 +125,7 @@ function Detail({ a, reload, level }: { a: Application; reload: () => Promise<vo
         {form && activeFields(form, a.data).filter((f) => f.type !== 'checkbox' && a.data[f.name]).map((f) => (
           <div key={f.name}><dt>{f.label}</dt><dd>{f.type === 'number' ? Number(a.data[f.name]).toLocaleString('en-NG') : a.data[f.name]}</dd></div>
         ))}
+        {a.payments.map((p) => <div key={p.reference}><dt>{p.test ? 'Test payment, no real money' : 'Paid with Paystack'}</dt><dd>{naira(p.amount)} on {day(p.paidAt)}{p.channel && `, by ${p.channel.replaceAll('_', ' ')}`}. Paystack reference {p.reference}</dd></div>)}
         {level < CHANGE && <>
           {a.fee > 0 && <div><dt>Subscription fee</dt><dd>{naira(a.fee)}, {a.feeState.toLowerCase()}</dd></div>}
           {a.message && <div><dt>Message to this person</dt><dd>{a.message}</dd></div>}
@@ -135,7 +137,7 @@ function Detail({ a, reload, level }: { a: Application; reload: () => Promise<vo
           <select id={`s-${a.ref}`} value={draft.status} onChange={(e) => set({ status: e.target.value as Status })}>{statusesFor(a.form).map((s) => <option key={s}>{s}</option>)}</select></div>
         {a.fee > 0 && (
           <div className="field"><label htmlFor={`f-${a.ref}`}>Subscription fee of {naira(a.fee)}</label>
-            <select id={`f-${a.ref}`} value={draft.feeState} onChange={(e) => set({ feeState: e.target.value as FeeState })}>{FEE_STATES.map((s) => <option key={s}>{s}</option>)}</select></div>
+            <select id={`f-${a.ref}`} value={draft.feeState ?? a.feeState} onChange={(e) => set({ feeState: e.target.value as FeeState })}>{FEE_STATES.filter((s) => s !== 'Test payment' || a.feeState === s).map((s) => <option key={s}>{s}</option>)}</select></div>
         )}
         <div className="field"><label htmlFor={`m-${a.ref}`}>Message to this person</label>
           <p className="hint">They see it when they check their reference.</p>
@@ -162,8 +164,8 @@ function download(rows: Application[], name: string) {
   // A leading = + - or @ would run as a formula in Excel, so it is made plain text.
   const cell = (v = '') => `"${(/^[=+\-@\t\r]/.test(v) ? `'${v}` : v).replaceAll('"', '""')}"`
   const lines = [
-    ['Reference', 'Form', 'Status', 'Sent', 'Subscription fee', 'Fee paid', 'Message', 'Private note', ...keys],
-    ...rows.map((r) => [r.ref, formTitle(r), r.status, r.createdAt, r.fee ? String(r.fee) : '', r.fee ? r.feeState : '', r.message, r.note, ...keys.map((k) => r.data[k])]),
+    ['Reference', 'Form', 'Status', 'Sent', 'Subscription fee', 'Fee paid', 'Paystack reference', 'Message', 'Private note', ...keys],
+    ...rows.map((r) => [r.ref, formTitle(r), r.status, r.createdAt, r.fee ? String(r.fee) : '', r.fee ? r.feeState : '', r.payments.map((p) => p.reference).join(' '), r.message, r.note, ...keys.map((k) => r.data[k])]),
   ].map((l) => l.map(cell).join(','))
   const url = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv' }))
   Object.assign(document.createElement('a'), { href: url, download: `accf-${name}.csv` }).click()

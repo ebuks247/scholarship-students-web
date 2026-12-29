@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router'
 import { naira } from '../../shared/settings.ts'
-import { usePackages } from '../site.ts'
+import { usePackages, useSite } from '../site.ts'
 import { PageHead, To, usePage } from '../ui.tsx'
 import { ART } from './Home.tsx'
 import { NotFound } from './Info.tsx'
@@ -30,6 +30,7 @@ export function PackageTable() {
 
 export function Scholarships() {
   const packages = usePackages()
+  const { payOnline } = useSite()
   usePage('Scholarships')
   return (
     <>
@@ -56,7 +57,7 @@ export function Scholarships() {
         <section className="band tint">
           <div className="wrap prose">
             <h2>Fees and entry tickets</h2>
-            <p>Each package has a subscription fee, shown above. This website does not take any payment. ACCF will tell you how to pay after you apply.</p>
+            <p>Each package has a subscription fee, shown above. {payOnline === 'off' ? 'ACCF will tell you how to pay after you apply.' : 'You pay it online with Paystack after you send your form.'}</p>
             <p>ACCF raises part of the scholarship money from the entry forms it sells, and the rest from sponsors, partners and the public.</p>
           </div>
         </section>

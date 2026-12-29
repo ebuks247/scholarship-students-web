@@ -22,6 +22,9 @@ export type Settings = {
   /** Forms that are not taking entries now, by id. */
   forms: { closed: string[] }
 }
+/** What every page gets: the settings, and whether people can pay online now. 'test' takes only pretend money. */
+export type PayOnline = 'live' | 'test' | 'off'
+export type SiteData = Settings & { payOnline: PayOnline }
 export type SectionName = keyof Settings
 
 export const COVERS: { id: Cover; name: string }[] = [

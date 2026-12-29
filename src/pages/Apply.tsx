@@ -6,6 +6,7 @@ import { useSite } from '../site.ts'
 import { ApiError, api, isDemo } from '../lib/api.ts'
 import { PageHead, usePage } from '../ui.tsx'
 import { NotFound } from './Info.tsx'
+import { PayBox } from './Paid.tsx'
 
 type Form = NonNullable<ReturnType<typeof formFor>>
 
@@ -96,6 +97,7 @@ function Closed({ title }: { title: string }) {
 
 function FormPage({ form }: { form: Form }) {
   usePage(form.title)
+  const { payOnline } = useSite()
   const [params] = useSearchParams()
   const [values, setValues] = useState<Values>(() => Object.fromEntries(params))
   const [errors, setErrors] = useState<Values>({})
@@ -134,7 +136,7 @@ function FormPage({ form }: { form: Form }) {
     }
   }
 
-  if (ref) return <Sent form={form} reference={ref} />
+  if (ref) return <Sent form={form} reference={ref} phone={values.phone} />
 
   return (
     <>
@@ -152,7 +154,7 @@ function FormPage({ form }: { form: Form }) {
             </ul>
           </div>
         )}
-        {form.fee > 0 && <p className="notice"><b>Subscription fee: {naira(form.fee)}.</b> This website does not take any payment. ACCF will tell you how to pay after you send this form.</p>}
+        {form.fee > 0 && <p className="notice"><b>Subscription fee: {naira(form.fee)}.</b> {payOnline === 'off' ? 'ACCF will tell you how to pay after you send this form.' : 'You pay it online with Paystack after you send this form.'}</p>}
         {form.sections.filter((s) => s.fields.some((f) => !f.when || f.when(values))).map((s) => (
           <fieldset key={s.title}>
             <legend>{s.title}</legend>
@@ -171,7 +173,7 @@ function FormPage({ form }: { form: Form }) {
   )
 }
 
-function Sent({ form, reference }: { form: Form; reference: string }) {
+function Sent({ form, reference, phone }: { form: Form; reference: string; phone: string }) {
   usePage('Form sent')
   const head = useRef<HTMLHeadingElement>(null)
   const [copied, setCopied] = useState(false)
@@ -185,12 +187,12 @@ function Sent({ form, reference }: { form: Form; reference: string }) {
       {isDemo && <p className="error">This is only a preview. Nothing was sent to ACCF.</p>}
       <p>Your {form.title} form has been received. Write this reference down. You need it, with your phone number, to check the answer.</p>
       <p className="reference">{reference}</p>
-      {form.fee > 0 && <p>The subscription fee is {naira(form.fee)}. ACCF will tell you how to pay.</p>}
       <p>
         <button className="button" type="button" onClick={() => navigator.clipboard?.writeText(reference).then(() => setCopied(true), () => {})}>
           {copied ? 'Reference copied' : 'Copy reference'}
         </button>
       </p>
+      {form.fee > 0 && <PayBox fee={form.fee} reference={reference} phone={phone} />}
       <p><Link to="/status">Check your application</Link></p>
     </div>
   )

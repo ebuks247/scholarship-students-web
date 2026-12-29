@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import type { PublicStatus } from '../../shared/applications.ts'
+import { owes, type PublicStatus } from '../../shared/applications.ts'
 import { findForm, type Field } from '../../shared/forms.ts'
+import { naira } from '../../shared/settings.ts'
 import { api } from '../lib/api.ts'
 import { PageHead, usePage } from '../ui.tsx'
 import { FieldInput } from './Apply.tsx'
+import { PayBox } from './Paid.tsx'
 
 const REF: Field = { name: 'ref', label: 'Reference', type: 'text', hint: 'It looks like ACCF-7K2M-9QXR.' }
 const PHONE: Field = { name: 'phone', label: 'Phone number', type: 'tel', hint: 'The one you put on the form.' }
@@ -67,9 +69,11 @@ export function StatusCheck() {
               {found.message && <p className="notice"><b>Message from ACCF:</b> {found.message}</p>}
               <dl>
                 <div><dt>Form</dt><dd>{findForm(found.form)?.title}</dd></div>
+                {found.fee > 0 && <div><dt>Subscription fee</dt><dd>{naira(found.fee)}, {found.feeState.toLowerCase()}</dd></div>}
                 <div><dt>Sent</dt><dd>{day(found.createdAt)}</dd></div>
                 <div><dt>Last updated</dt><dd>{day(found.updatedAt)}</dd></div>
               </dl>
+              {owes(found) && found.status !== 'Not approved' && <PayBox fee={found.fee} reference={found.ref} phone={phone} />}
             </div>
           )}
         </div>

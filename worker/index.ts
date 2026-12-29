@@ -2,9 +2,10 @@ import type { AddressInfo } from 'node:net'
 import { handleAsNodeRequest } from 'cloudflare:node'
 import { DurableObject } from 'cloudflare:workers'
 import { createApp } from '../server/app.ts'
+import { openPaystack } from '../server/paystack.ts'
 import { createStore, type Db } from '../server/store.ts'
 
-type Env = { SITE: DurableObjectNamespace<Site>; ASSETS: Fetcher; ACCF_STAFF_PASSWORD?: string }
+type Env = { SITE: DurableObjectNamespace<Site>; ASSETS: Fetcher; ACCF_STAFF_PASSWORD?: string; PAYSTACK_SECRET_KEY?: string }
 
 /** Cloudflare's database, in the shape the site's store expects. */
 const database = (sql: SqlStorage): Db => ({
@@ -34,6 +35,7 @@ export class Site extends DurableObject<Env> {
         staffPassword: password && password.length >= 12 ? password : undefined,
         page,
         trustProxy: true,
+        paystack: openPaystack(env.PAYSTACK_SECRET_KEY),
       })
       this.port = (app.listen(0).address() as AddressInfo).port
     })

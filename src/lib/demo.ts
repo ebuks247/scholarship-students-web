@@ -2,14 +2,14 @@
 import { ADMIN, CHANGE, DELETE, FIRST_ROLES, SEE, STAFF_ROLE, access, areaOf, checkRole, fullAccess, type Area, type Role } from '../../shared/access.ts'
 import { newRef, tidyRef, type Account, type Activity, type Application, type Me } from '../../shared/applications.ts'
 import { applicantName, checkForm, phoneKey, type Values } from '../../shared/forms.ts'
-import { DEFAULTS, checkSection, formFor, type Settings } from '../../shared/settings.ts'
+import { DEFAULTS, checkSection, formFor, type Settings, type SiteData } from '../../shared/settings.ts'
 import { ApiError, type Api } from './api.ts'
 
 const KEY = 'accf-demo-2'
 const at = (daysAgo: number) => new Date(Date.now() - daysAgo * 86400_000).toISOString()
 
 const sample = (ref: string, form: string, name: string, days: number, status: Application['status'], data: Application['data']): Application => ({
-  ref, form, name, phone: '0800 000 0000', status, message: '', note: '', fee: formFor(form, DEFAULTS)!.fee, feeState: 'Not paid', createdAt: at(days), updatedAt: at(days),
+  ref, form, name, phone: '0800 000 0000', status, message: '', note: '', fee: formFor(form, DEFAULTS)!.fee, feeState: 'Not paid', payments: [], createdAt: at(days), updatedAt: at(days),
   data: { fullName: name, phone: '0800 000 0000', ...data },
 })
 
@@ -41,7 +41,7 @@ function save(change: Partial<Memory>, what?: string) {
   } catch { /* as above */ }
 }
 
-const settings = (): Settings => ({ ...DEFAULTS, ...memory.settings })
+const settings = (): SiteData => ({ ...DEFAULTS, ...memory.settings, payOnline: 'live' })
 const refuse = (errors: Values) => new ApiError('Some answers need fixing.', 422, errors)
 const refused = () => new ApiError('Your role does not allow this. Ask the owner or an admin.', 403)
 const roleName = (id: number) => (id === ADMIN ? 'Admin' : memory.roles.find((r) => r.id === id)?.name ?? 'No role')
@@ -66,7 +66,7 @@ export const demoApi: Api = {
     const { errors, clean } = checkForm(form, values)
     if (Object.keys(errors).length) throw refuse(errors)
     const ref = newRef()
-    save({ entries: [{ ref, form: formId, name: applicantName(form, clean), phone: clean.phone, data: clean, status: 'Received', message: '', note: '', fee: form.fee, feeState: 'Not paid', createdAt: at(0), updatedAt: at(0) }, ...memory.entries] })
+    save({ entries: [{ ref, form: formId, name: applicantName(form, clean), phone: clean.phone, data: clean, status: 'Received', message: '', note: '', fee: form.fee, feeState: 'Not paid', payments: [], createdAt: at(0), updatedAt: at(0) }, ...memory.entries] })
     return ref
   },
   async check(ref, phone) {
@@ -74,6 +74,8 @@ export const demoApi: Api = {
     if (!found) throw new ApiError('No application matches that reference and phone number. Check both and try again.', 404)
     return found
   },
+  async pay() { throw new ApiError('This is a preview, so nobody can pay here.', 400) },
+  async paid() { throw new ApiError('That payment was not found.', 404) },
   site: async () => settings(),
   async login(username) {
     const name = username.trim().toLowerCase()
@@ -87,7 +89,7 @@ export const demoApi: Api = {
   list: async () => memory.entries.filter((a) => may(areaOf(a.form), SEE)),
   async update(ref, change) {
     need(areaOfRef(ref), CHANGE)
-    save({ entries: memory.entries.map((a) => (a.ref === ref ? { ...a, ...change, updatedAt: at(0) } : a)) }, `Updated ${ref}: ${change.status}`)
+    save({ entries: memory.entries.map((a) => (a.ref === ref ? { ...a, ...change, feeState: change.feeState ?? a.feeState, updatedAt: at(0) } : a)) }, `Updated ${ref}: ${change.status}`)
   },
   async remove(ref) { need(areaOfRef(ref), DELETE); save({ entries: memory.entries.filter((a) => a.ref !== ref) }, `Deleted ${ref}`) },
   async saveSettings(section, value) {

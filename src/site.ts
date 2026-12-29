@@ -1,12 +1,12 @@
 import { useSyncExternalStore } from 'react'
-import { COVERS, DEFAULTS, describe, type Settings } from '../shared/settings.ts'
+import { COVERS, DEFAULTS, describe, type SiteData } from '../shared/settings.ts'
 import { api } from './lib/api.ts'
 
 // What ACCF has set in the admin console. The server writes it into the page.
-let site: Settings = DEFAULTS
+let site: SiteData = { ...DEFAULTS, payOnline: 'off' }
 const watchers = new Set<() => void>()
 
-export function setSite(next: Settings) {
+export function setSite(next: SiteData) {
   site = next
   watchers.forEach((tell) => tell())
 }

@@ -1,5 +1,5 @@
 import { FIRST_ROLES, STAFF_ROLE, access, type Role, type RoleInput } from '../shared/access.ts'
-import { newRef, type Account, type Activity, type Application, type Change, type PublicStatus } from '../shared/applications.ts'
+import { newRef, type Account, type Activity, type Application, type Change, type Payment, type PublicStatus } from '../shared/applications.ts'
 import { phoneKey, type Values } from '../shared/forms.ts'
 import { DEFAULTS, type SectionName, type Settings } from '../shared/settings.ts'
 
@@ -43,6 +43,16 @@ export function createStore(db: Db) {
     CREATE TABLE IF NOT EXISTS activity (id INTEGER PRIMARY KEY, at TEXT NOT NULL, who TEXT NOT NULL, what TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS roles (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE COLLATE NOCASE, access TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS sessions (key TEXT PRIMARY KEY, account_id INTEGER, until INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS payments (
+      reference TEXT PRIMARY KEY,
+      ref TEXT NOT NULL,
+      amount INTEGER NOT NULL,
+      started_at TEXT NOT NULL,
+      paid_at TEXT,
+      channel TEXT NOT NULL DEFAULT '',
+      test INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS payments_ref ON payments (ref);
     CREATE TABLE IF NOT EXISTS tries (key TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL);
   `)
   if (!db.prepare(`SELECT 1 FROM sqlite_sequence WHERE name = 'roles'`).get()) {
@@ -68,12 +78,22 @@ export function createStore(db: Db) {
   const now = () => new Date().toISOString()
   const insert = db.prepare(
     `INSERT INTO applications (ref, form, name, phone, phone_key, data, fee, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-  const columns = `ref, form, status, message, created_at AS createdAt, updated_at AS updatedAt`
+  const columns = `ref, form, status, message, fee, fee_state AS feeState, created_at AS createdAt, updated_at AS updatedAt`
   const one = db.prepare(`SELECT ${columns} FROM applications WHERE ref = ? AND phone_key = ?`)
-  const all = db.prepare(`SELECT ${columns}, name, phone, data, note, fee, fee_state AS feeState FROM applications ORDER BY created_at DESC`)
+  const all = db.prepare(`SELECT ${columns}, name, phone, data, note FROM applications ORDER BY created_at DESC`)
   const formOf = db.prepare(`SELECT form FROM applications WHERE ref = ?`)
-  const change = db.prepare(`UPDATE applications SET status = ?, message = ?, note = ?, fee_state = ?, updated_at = ? WHERE ref = ?`)
+  const change = db.prepare(`UPDATE applications SET status = ?, message = ?, note = ?, fee_state = coalesce(?, fee_state), updated_at = ? WHERE ref = ?`)
   const remove = db.prepare(`DELETE FROM applications WHERE ref = ?`)
+
+  const startPayment = db.prepare(`INSERT INTO payments (reference, ref, amount, started_at) VALUES (?, ?, ?, ?)`)
+  const payment = db.prepare(`SELECT reference, ref, amount, paid_at AS paidAt, test FROM payments WHERE reference = ?`)
+  const open = db.prepare(`SELECT reference FROM payments WHERE ref = ? AND paid_at IS NULL ORDER BY started_at DESC LIMIT 5`)
+  const paid = db.prepare(`SELECT reference, ref, amount, channel, paid_at AS paidAt, test FROM payments WHERE paid_at IS NOT NULL ORDER BY paid_at`)
+  const settle = db.prepare(`UPDATE payments SET paid_at = ?, channel = ?, test = ? WHERE reference = ? AND paid_at IS NULL`)
+  // A test payment never replaces what is already settled.
+  const feePaid = db.prepare(`UPDATE applications SET fee_state = 'Paid', updated_at = ? WHERE ref = ?`)
+  const feeTested = db.prepare(`UPDATE applications SET fee_state = 'Test payment', updated_at = ? WHERE ref = ? AND fee_state = 'Not paid'`)
+  const contactOf = db.prepare(`SELECT data FROM applications WHERE ref = ?`)
 
   const saved = db.prepare(`SELECT section, value FROM settings`)
   const save = db.prepare(`INSERT INTO settings (section, value) VALUES (?, ?) ON CONFLICT (section) DO UPDATE SET value = excluded.value`)
@@ -123,11 +143,32 @@ export function createStore(db: Db) {
       return ref
     },
     find: (ref: string, phone: string) => one.get(ref, phoneKey(phone)) as PublicStatus | undefined,
-    list: () =>
-      all.all().map((row) => ({ ...row, data: JSON.parse(row.data as string) })) as unknown as Application[],
+    list() {
+      const payments = Map.groupBy(paid.all(), (p) => p.ref)
+      return all.all().map((row) => ({
+        ...row, data: JSON.parse(row.data as string),
+        payments: (payments.get(row.ref) ?? []).map(({ ref: _, ...p }) => ({ ...p, test: p.test === 1 })),
+      })) as unknown as Application[]
+    },
+    /** The email address on a form, if the person gave one. */
+    emailOf: (ref: string) => (JSON.parse((contactOf.get(ref)?.data as string) ?? '{}') as Values).email || undefined,
     formOf: (ref: string) => formOf.get(ref)?.form as string | undefined,
-    update: (ref: string, c: Change) => change.run(c.status, c.message, c.note, c.feeState, now(), ref).changes === 1,
+    update: (ref: string, c: Change) => change.run(c.status, c.message, c.note, c.feeState ?? null, now(), ref).changes === 1,
     remove: (ref: string) => remove.run(ref).changes === 1,
+
+    startPayment: (reference: string, ref: string, amount: number) => void startPayment.run(reference, ref, amount, now()),
+    payment(reference: string) {
+      const p = payment.get(reference)
+      return p && ({ ...p, test: p.test === 1 } as { reference: string; ref: string; amount: number; paidAt: string | null; test: boolean })
+    },
+    /** Payments that were started for an application and have not come in, newest first. */
+    openPayments: (ref: string) => open.all(ref).map((p) => p.reference as string),
+    /** Records money that Paystack says has come in. A second call for the same payment changes nothing, and gives false. */
+    settlePayment(reference: string, ref: string, p: Omit<Payment, 'reference' | 'amount'>) {
+      if (settle.run(p.paidAt || now(), p.channel, p.test ? 1 : 0, reference).changes !== 1) return false
+      ;(p.test ? feeTested : feePaid).run(now(), ref)
+      return true
+    },
 
     settings: () => settings,
     saveSettings<K extends SectionName>(section: K, value: Settings[K]) {

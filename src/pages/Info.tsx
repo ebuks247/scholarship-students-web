@@ -177,6 +177,8 @@ export function Privacy() {
           <p>Only what you type into a form: your name, contact details, date of birth and your answers. If you are under 18 we also keep your parent or guardian’s name and phone number.</p>
           <h2>Who can see it</h2>
           <p>ACCF staff who handle applications. Anyone who has both your reference and your phone number can see the status of your application and any message from ACCF, but not the form itself.</p>
+          <h2>Paying the subscription fee</h2>
+          <p>You pay on a page that belongs to Paystack, a payment company. ACCF never sees your card or bank details. We give Paystack your reference, the amount and your email address if you gave one, and we keep a record that you paid.</p>
           <h2>Changing or removing it</h2>
           <p><Link to="/apply/message">Send ACCF a message</Link> with your reference to correct your details or ask for them to be deleted.</p>
           <h2>Cookies</h2>

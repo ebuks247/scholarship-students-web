@@ -3,9 +3,10 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import express, { type NextFunction, type Request, type Response } from 'express'
 import { ADMIN, CHANGE, DELETE, SEE, access, areaOf, checkRole, fullAccess, type Area } from '../shared/access.ts'
-import { FEE_STATES, statusesFor, tidyRef, type Me } from '../shared/applications.ts'
+import { FEE_STATES, owes, statusesFor, tidyRef, type Me, type Receipt } from '../shared/applications.ts'
 import { applicantName, checkForm } from '../shared/forms.ts'
-import { checkSection, formFor, isSection } from '../shared/settings.ts'
+import { checkSection, formFor, isSection, type SiteData } from '../shared/settings.ts'
+import type { Paystack } from './paystack.ts'
 import type { Store } from './store.ts'
 
 const SESSION_HOURS = 8
@@ -28,9 +29,9 @@ async function matches(password: string, stored: string) {
 const NOBODY = `${'0'.repeat(32)}:${'0'.repeat(64)}`
 
 /** `dist` is the folder of the built site. Cloudflare serves those files itself, so there it gets only the text of `page`. */
-type Options = { store: Store; staffPassword?: string; dist?: string; page?: string; trustProxy?: boolean }
+type Options = { store: Store; staffPassword?: string; dist?: string; page?: string; trustProxy?: boolean; paystack?: Paystack }
 
-export function createApp({ store, staffPassword, dist, page, trustProxy = false }: Options) {
+export function createApp({ store, staffPassword, dist, page, trustProxy = false, paystack }: Options) {
   const app = express()
   /** Allows `max` requests per visitor in each window. */
   const limit = (what: string, max: number, minutes: number) => (req: Request, res: Response, next: NextFunction) => {
@@ -52,6 +53,31 @@ export function createApp({ store, staffPassword, dist, page, trustProxy = false
     next()
   })
 
+  /** Everything a page needs to know about the site. */
+  const site = (): SiteData => ({ ...store.settings(), payOnline: !paystack ? 'off' : paystack.test ? 'test' : 'live' })
+
+  /** Asks Paystack about a payment, records it when the money has come in, and says how it stands.
+   *  Only Paystack's own answer counts: never the visitor's browser, and never what a webhook says. */
+  async function settle(reference: string): Promise<Receipt | undefined> {
+    const p = store.payment(reference)
+    if (!p) return undefined
+    const receipt = { reference, ref: p.ref, amount: p.amount }
+    if (p.paidAt) return { ...receipt, paid: true, test: p.test }
+    const charge = await paystack?.check(reference)
+    if (charge?.status !== 'success') return { ...receipt, paid: false, test: false }
+    if (charge.currency !== 'NGN' || charge.amount !== p.amount * 100) {
+      console.error(`Payment ${reference} has the wrong amount: ${charge.currency} ${charge.amount}`)
+      return { ...receipt, paid: false, test: false }
+    }
+    if (store.settlePayment(reference, p.ref, charge))
+      store.log('Paystack', `${charge.test ? 'Test payment' : 'Payment'} of ₦${p.amount.toLocaleString('en-NG')} for ${p.ref}`)
+    return { ...receipt, paid: true, test: charge.test }
+  }
+  /** Looks for money that came in while the person was away from the site. */
+  async function settleAll(ref: string) {
+    await Promise.all(store.openPayments(ref).map(settle))
+  }
+
   const api = express.Router()
   api.use(express.json({ limit: '64kb' }))
   api.use((_req, res, next) => {
@@ -68,13 +94,70 @@ export function createApp({ store, staffPassword, dist, page, trustProxy = false
     res.status(201).json({ ref: store.add(form.id, applicantName(form, clean), clean, form.fee) })
   })
 
-  api.get('/site', (_req, res) => void res.json(store.settings()))
+  api.get('/site', (_req, res) => void res.json(site()))
 
-  api.post('/status', limit('status', 20, 15), (req, res) => {
+  /** The entry that this reference and phone number belong to. */
+  const theirs = (req: Request) => {
     const { ref, phone } = req.body ?? {}
-    const found = typeof ref === 'string' && typeof phone === 'string' ? store.find(tidyRef(ref), phone) : undefined
-    if (!found) return void res.status(404).json({ error: 'No application matches that reference and phone number. Check both and try again.' })
-    res.json(found)
+    return typeof ref === 'string' && typeof phone === 'string' ? store.find(tidyRef(ref), phone) : undefined
+  }
+  const noMatch = (res: Response) => void res.status(404).json({ error: 'No application matches that reference and phone number. Check both and try again.' })
+
+  api.post('/status', limit('status', 20, 15), async (req, res) => {
+    const found = theirs(req)
+    if (!found) return noMatch(res)
+    // When Paystack can't be reached, the answer is what the site knows already.
+    if (owes(found)) await settleAll(found.ref).catch((err) => console.error(err))
+    res.json(theirs(req))
+  })
+
+  const payDown = (res: Response, err: unknown) => {
+    console.error(err)
+    res.status(502).json({ error: 'Paystack could not be reached. Wait a minute, then try again.' })
+  }
+  /** Gives the address of Paystack's page for the fee of one application. The amount is the server's, never the visitor's. */
+  api.post('/pay', limit('pay', 30, 15), async (req, res) => {
+    if (!paystack) return void res.status(503).json({ error: 'Online payment is not open yet. ACCF will tell you how to pay.' })
+    if (!theirs(req)) return noMatch(res)
+    try {
+      await settleAll(theirs(req)!.ref)
+      const due = theirs(req)!
+      // Someone who has paid in test mode may pay again only once real payment is on.
+      if (!owes(due) || (paystack.test && due.feeState === 'Test payment')) return void res.json({ url: null })
+      const reference = `${due.ref}-${randomBytes(8).toString('hex')}`
+      store.startPayment(reference, due.ref, due.fee)
+      const home = `${req.protocol}://${req.get('host')}`
+      const url = await paystack.start({
+        // Paystack needs an email address and sends the receipt there. ACCF gets it when the form has none.
+        reference, email: store.emailOf(due.ref) ?? store.settings().contact.email, amount: due.fee * 100,
+        callback: `${home}/paid`, cancel: `${home}/paid?reference=${reference}`, about: due.ref,
+      })
+      res.json({ url })
+    } catch (err) {
+      payDown(res, err)
+    }
+  })
+  /** For the page people come back to from Paystack. */
+  api.post('/paid', limit('paid', 60, 15), async (req, res) => {
+    const { reference } = req.body ?? {}
+    try {
+      const receipt = typeof reference === 'string' ? await settle(reference) : undefined
+      if (receipt) res.json(receipt)
+      else res.status(404).json({ error: 'That payment was not found.' })
+    } catch (err) {
+      payDown(res, err)
+    }
+  })
+  /** Paystack calls this when money comes in, also when the person has closed the page. It is only a hint to go and ask
+   *  Paystack, so a false call changes nothing and no signing secret is needed. After an error Paystack calls again. */
+  api.post('/paystack/webhook', async (req, res) => {
+    const { event, data } = req.body ?? {}
+    try {
+      if (event === 'charge.success' && typeof data?.reference === 'string') await settle(data.reference)
+      res.json({ ok: true })
+    } catch (err) {
+      payDown(res, err)
+    }
   })
 
   /** The key a session is stored under. It is a hash, so the stored data alone can't be used to sign in.
@@ -161,7 +244,7 @@ export function createApp({ store, staffPassword, dist, page, trustProxy = false
     if (!form || !may(res, areaOf(form), SEE)) return void res.status(404).json({ error: 'That entry no longer exists.' })
     if (!may(res, areaOf(form), CHANGE)) return refuse(res)
     const short = (v: unknown) => typeof v === 'string' && v.length <= 1000
-    if (!statusesFor(form).includes(status) || !FEE_STATES.includes(feeState) || !short(message) || !short(note))
+    if (!statusesFor(form).includes(status) || (feeState !== undefined && !FEE_STATES.includes(feeState)) || !short(message) || !short(note))
       return void res.status(400).json({ error: 'Choose a status, and keep the message and note under 1,000 characters.' })
     store.update(ref, { status, message: message.trim(), note: note.trim(), feeState })
     log(res, `Updated ${ref}: ${status}`)
@@ -184,7 +267,7 @@ export function createApp({ store, staffPassword, dist, page, trustProxy = false
     if (Object.keys(errors).length) return void res.status(422).json({ error: 'Some answers need fixing.', errors })
     store.saveSettings(section, clean)
     log(res, `Changed the website: ${section}`)
-    res.json(store.settings())
+    res.json(site())
   })
 
   // Only the owner and admins reach roles and accounts, so nobody can give out more than they have.
@@ -266,9 +349,9 @@ export function createApp({ store, staffPassword, dist, page, trustProxy = false
     const html = page
     app.get('/{*path}', (req, res) => {
       // The settings travel inside the page, so visitors never see an old fee change to a new one.
-      const site = JSON.stringify(store.settings()).replaceAll('<', '\\u003c')
+      const data = JSON.stringify(site()).replaceAll('<', '\\u003c')
       if (/^\/(admin|staff)(\/|$)/.test(req.path)) res.set('X-Robots-Tag', 'noindex')
-      res.set('Cache-Control', 'no-cache').type('html').send(html.replace('</head>', () => `<script type="application/json" id="site">${site}</script></head>`))
+      res.set('Cache-Control', 'no-cache').type('html').send(html.replace('</head>', () => `<script type="application/json" id="site">${data}</script></head>`))
     })
   }
 

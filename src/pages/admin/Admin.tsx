@@ -167,7 +167,7 @@ function Overview({ items, me: { access } }: { items: Application[]; me: Me }) {
             </li>
           )
         })}
-        {access.scholarships > NOTHING && <li><p>Subscription fees</p><b>{naira(sum('Paid'))}</b><span>marked as paid, {naira(sum('Not paid'))} not paid</span></li>}
+        {access.scholarships > NOTHING && <li><p>Subscription fees</p><b>{naira(sum('Paid'))}</b><span>paid, {naira(sum('Not paid') + sum('Test payment'))} not paid</span></li>}
       </ul>}
       {kinds.length > 0 && <section className="sheet">
         <h2>Waiting to be read</h2>

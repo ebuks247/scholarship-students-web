@@ -1,7 +1,7 @@
 import type { Role, RoleInput } from '../../shared/access.ts'
-import type { Account, Activity, Application, Change, Me, PublicStatus } from '../../shared/applications.ts'
+import type { Account, Activity, Application, Change, Me, PublicStatus, Receipt } from '../../shared/applications.ts'
 import type { Values } from '../../shared/forms.ts'
-import type { SectionName, Settings } from '../../shared/settings.ts'
+import type { SectionName, Settings, SiteData } from '../../shared/settings.ts'
 import { demoApi } from './demo.ts'
 
 export class ApiError extends Error {
@@ -17,7 +17,10 @@ export class ApiError extends Error {
 export type Api = {
   submit(form: string, values: Values): Promise<string>
   check(ref: string, phone: string): Promise<PublicStatus>
-  site(): Promise<Settings>
+  /** The address of Paystack's page, or null when nothing is left to pay. */
+  pay(ref: string, phone: string): Promise<string | null>
+  paid(reference: string): Promise<Receipt>
+  site(): Promise<SiteData>
   login(username: string, password: string): Promise<void>
   logout(): Promise<void>
   me(): Promise<Me>
@@ -25,7 +28,7 @@ export type Api = {
   list(): Promise<Application[]>
   update(ref: string, change: Change): Promise<void>
   remove(ref: string): Promise<void>
-  saveSettings<K extends SectionName>(section: K, value: Settings[K]): Promise<Settings>
+  saveSettings<K extends SectionName>(section: K, value: Settings[K]): Promise<SiteData>
   accounts(): Promise<Account[]>
   addAccount(account: { name: string; username: string; password: string; roleId: number }): Promise<void>
   changeAccount(id: number, change: { active: boolean } | { roleId: number } | { password: string }): Promise<void>
@@ -55,6 +58,8 @@ async function call(path: string, method = 'GET', body?: unknown) {
 const server: Api = {
   submit: async (form, values) => (await call('/applications', 'POST', { form, values })).ref,
   check: (ref, phone) => call('/status', 'POST', { ref, phone }),
+  pay: async (ref, phone) => (await call('/pay', 'POST', { ref, phone })).url,
+  paid: (reference) => call('/paid', 'POST', { reference }),
   site: () => call('/site'),
   login: (username, password) => call('/staff/login', 'POST', { username, password }),
   logout: () => call('/staff/logout', 'POST', {}),
