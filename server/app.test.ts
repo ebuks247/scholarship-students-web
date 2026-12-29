@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 import type { Server } from 'node:http'
 import { createApp } from './app.ts'
-import { openStore } from './store.ts'
+import { openStore } from './sqlite.ts'
 import { ADMIN, CHANGE, DELETE, FIRST_ROLES, NOTHING, SEE, STAFF_ROLE, access, areaOf } from '../shared/access.ts'
 import { COVERS, DEFAULTS, checkSection, formFor } from '../shared/settings.ts'
 import { FORMS, PLATINUM, applicantName, checkForm, findForm, type Values } from '../shared/forms.ts'
@@ -268,4 +268,18 @@ test('every form has a name field, a phone and unique field names', () => {
     assert.ok(names.includes(form.nameField) && names.includes('phone'), form.id)
     assert.equal(new Set(names).size, names.length, form.id)
   }
+})
+
+test('a restart keeps people signed in, and a new owner password signs everyone out', async () => {
+  const kept = openStore(':memory:')
+  const ask = async (staffPassword: string, work: (url: string) => Promise<Response>) => {
+    const s = createApp({ store: kept, staffPassword }).listen(0)
+    await new Promise((r) => s.once('listening', r))
+    try { return await work(`http://localhost:${(s.address() as AddressInfo).port}/api/staff`) } finally { s.close() }
+  }
+  const body = JSON.stringify({ username: 'owner', password: PASSWORD })
+  const res = await ask(PASSWORD, (url) => fetch(`${url}/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }))
+  const headers = { cookie: res.headers.get('set-cookie')!.split(';')[0] }
+  assert.equal((await ask(PASSWORD, (url) => fetch(`${url}/me`, { headers }))).status, 200)
+  assert.equal((await ask('another-long-password', (url) => fetch(`${url}/me`, { headers }))).status, 401)
 })

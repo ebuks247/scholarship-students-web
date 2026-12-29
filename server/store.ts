@@ -1,16 +1,22 @@
-import { mkdirSync } from 'node:fs'
-import { dirname } from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
 import { FIRST_ROLES, STAFF_ROLE, access, type Role, type RoleInput } from '../shared/access.ts'
 import { newRef, type Account, type Activity, type Application, type Change, type PublicStatus } from '../shared/applications.ts'
 import { phoneKey, type Values } from '../shared/forms.ts'
 import { DEFAULTS, type SectionName, type Settings } from '../shared/settings.ts'
 
-export function openStore(path: string) {
-  if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true })
-  const db = new DatabaseSync(path)
+type Value = string | number | null
+type Row = Record<string, unknown>
+/** The little of SQLite that the site uses, so the same code runs on Node.js and on Cloudflare. */
+export type Db = {
+  exec(sql: string): void
+  prepare(sql: string): {
+    get(...values: Value[]): Row | undefined
+    all(...values: Value[]): Row[]
+    run(...values: Value[]): { changes: number | bigint }
+  }
+}
+
+export function createStore(db: Db) {
   db.exec(`
-    PRAGMA journal_mode = WAL;
     CREATE TABLE IF NOT EXISTS applications (
       ref TEXT PRIMARY KEY,
       form TEXT NOT NULL,
@@ -36,6 +42,8 @@ export function openStore(path: string) {
     );
     CREATE TABLE IF NOT EXISTS activity (id INTEGER PRIMARY KEY, at TEXT NOT NULL, who TEXT NOT NULL, what TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS roles (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE COLLATE NOCASE, access TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS sessions (key TEXT PRIMARY KEY, account_id INTEGER, until INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS tries (key TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL);
   `)
   if (!db.prepare(`SELECT 1 FROM sqlite_sequence WHERE name = 'roles'`).get()) {
     const first = db.prepare(`INSERT INTO roles (id, name, access) VALUES (?, ?, ?)`)
@@ -93,6 +101,17 @@ export function openStore(path: string) {
   // In one statement, so a role can't go while an account is being given it.
   const removeRole = db.prepare(`DELETE FROM roles WHERE id = ? AND NOT EXISTS (SELECT 1 FROM accounts WHERE role_id = roles.id)`)
 
+  // A session without an account is the owner's.
+  const session = db.prepare(`SELECT account_id AS id FROM sessions WHERE key = ? AND until > ?`)
+  const addSession = db.prepare(`INSERT INTO sessions (key, account_id, until) VALUES (?, ?, ?)`)
+  const oldSessions = db.prepare(`DELETE FROM sessions WHERE until <= ?`)
+  const endSession = db.prepare(`DELETE FROM sessions WHERE key = ?`)
+  const endSessions = db.prepare(`DELETE FROM sessions WHERE account_id = ? AND key <> ?`)
+
+  const oldTries = db.prepare(`DELETE FROM tries WHERE until <= ?`)
+  const countTry = db.prepare(`INSERT INTO tries (key, n, until) VALUES (?, 1, ?) ON CONFLICT (key) DO UPDATE SET n = n + 1`)
+  const tries = db.prepare(`SELECT n FROM tries WHERE key = ?`)
+
   const note = db.prepare(`INSERT INTO activity (at, who, what) VALUES (?, ?, ?)`)
   const activity = db.prepare(`SELECT id, at, who, what FROM activity ORDER BY id DESC LIMIT 300`)
 
@@ -137,9 +156,25 @@ export function openStore(path: string) {
     saveRole: (id: number, r: RoleInput) => void saveRole.run(r.name, JSON.stringify(r.access), id),
     removeRole: (id: number) => removeRole.run(id).changes === 1,
 
+    /** Who a session belongs to: an account's id, null for the owner, undefined when there is no such session. */
+    session: (key: string) => session.get(key, Date.now())?.id as number | null | undefined,
+    addSession(key: string, id: number | null, until: number) {
+      oldSessions.run(Date.now())
+      addSession.run(key, id, until)
+    },
+    endSession: (key: string) => void endSession.run(key),
+    endSessions: (id: number, except = '') => void endSessions.run(id, except),
+
+    /** Counts one more try under this key, and gives how many there have been in the present window. */
+    countTry(key: string, minutes: number) {
+      oldTries.run(Date.now())
+      countTry.run(key, Date.now() + minutes * 60_000)
+      return tries.get(key)?.n as number
+    },
+
     log: (who: string, what: string) => void note.run(now(), who, what),
     activity: () => activity.all() as unknown as Activity[],
   }
 }
 
-export type Store = ReturnType<typeof openStore>
+export type Store = ReturnType<typeof createStore>

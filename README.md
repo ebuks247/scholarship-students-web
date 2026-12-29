@@ -37,15 +37,25 @@ The site takes no payments. Fees are marked as paid by hand.
 - `shared/access.ts`: the areas, levels and first roles of the console
 - `shared/forms.ts`: every form, its questions and its limits
 - `src/assets/`: the pictures. They are 3D pictures made for this site, so nobody else owns them. Put real ACCF photos in their place under the same file names. The map outline of Nigeria in `src/map.ts` comes from Natural Earth, which is in the public domain.
-- `server/`: receives forms, stores them in one SQLite file, and runs staff sign-in
+- `server/`: receives forms, stores them in one SQLite database, and runs staff sign-in
+- `worker/`: runs `server/` on Cloudflare
 - `npm run build:demo`: makes `dist-demo/index.html`, a single-file copy for showing people. It has no server, so nothing sent in it reaches ACCF.
 
 ## The preview people can open
 
 `npm run build:preview` makes the copy at https://ebuks247.github.io/scholarship-students-web/. GitHub rebuilds it each time `main` changes. It has no server: the forms and the foot of each page say it is a preview, forms reach nobody, and the console shows only samples. It needs GitHub Pages turned on, with "GitHub Actions" as the source. On a free GitHub account that works only while the repository is public.
 
+## Hosting on Cloudflare
+
+The site runs as one Cloudflare Worker. `worker/index.ts` starts the same server code as on your computer, and keeps the entries in a Durable Object, which is Cloudflare's own SQLite database. `wrangler.jsonc` holds the settings.
+
+- `npm run dev:cloudflare` runs it on your computer the way Cloudflare does. For staff sign-in there, put `ACCF_STAFF_PASSWORD=...` in a file named `.dev.vars`.
+- `npm run deploy` builds the site and puts it online.
+- Set `ACCF_STAFF_PASSWORD` (12 characters or more) as a secret of the Worker, in the Cloudflare dashboard under Settings, Variables and Secrets. Until then, owner sign-in is off. Changing it signs everyone out.
+- Never delete the Worker or its Durable Object: the entries are inside it.
+
 ## Before going live
 
-- Host it somewhere that runs Node.js with a disk that survives restarts, and point `DATABASE_PATH` at that disk. Back the file up: it holds personal details, including those of children.
-- Set `TRUST_PROXY=1` if the host puts one proxy in front of the site.
+- To host it somewhere else, choose a host that runs Node.js with a disk that survives restarts, and point `DATABASE_PATH` at that disk. Set `TRUST_PROXY=1` if the host puts one proxy in front of the site.
+- Back the data up: it holds personal details, including those of children.
 - Keep the owner password for the owner. Give everyone else an account in the console, and turn it off when they leave.
